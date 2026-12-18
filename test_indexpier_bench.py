@@ -29,7 +29,7 @@ class BenchmarkTests(unittest.TestCase):
             for policy in bench.POLICIES:
                 with self.subTest(policy=policy):
                     result = bench.run(paths, [((0,), 0), (bench.ALL, 0)], policy)
-                    expected = dict(scan=0, full=20, lazy=20, fixed4=4, adapt4=0, bloom=20)
+                    expected = dict(scan=0, full=20, lazy=20, fixed4=4, adapt4=0, bloom=20, sliced=20)
                     self.assertEqual(result["builds"], expected[policy])
                     self.assertGreaterEqual(result["total_ms"], result["first_ms"])
             with self.assertRaisesRegex(RuntimeError, "Incorrect results"):
@@ -70,6 +70,37 @@ class BenchmarkTests(unittest.TestCase):
                 self.assertEqual(store.bloom_checks, (1000 - bench.FILES) * bench.FILES * bench.FOLDERS)
                 self.assertEqual(store.scanned, store.false_positives)
                 self.assertLess(store.scanned, store.bloom_checks)
+
+    def test_slices_cross_build_blocks_and_ignore_padding(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hit, other = root / "hit", root / "other"
+            hit.write_bytes(b" key007 ")
+            other.write_bytes(b" key008 ")
+            docs = [other] * 1033
+            targets = (0, 7, 8, 1023, 1024, 1032)
+            for j in targets:
+                docs[j] = hit
+            with closing(bench.FolderIndexes(root, [docs])) as store:
+                store.build_bloom(0, "sliced")
+                self.assertEqual(store.peak_bytes, 130 * 8 * bench.BLOOM_BYTES)
+                self.assertEqual(store.search((0,), 7, "sliced"), [(0, i) for i in targets])
+                self.assertEqual(store.search((0,), 8, "sliced"),
+                                 [(0, i) for i in range(len(docs)) if i not in targets])
+                mapping = store.maps[0]
+            self.assertTrue(mapping.closed)
+
+    def test_sliced_verifies_candidates_even_with_saturated_filters(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "doc"
+            path.write_bytes(b" " + b" ".join(f"word{i}".encode() for i in range(100)) + b" ")
+            with closing(bench.FolderIndexes(root, [[path], [path]], width=1)) as store:
+                store.build_bloom(1, "sliced")
+                candidates = []
+                self.assertEqual(store.search((1,), 7, "sliced", candidates), [])
+                self.assertEqual(candidates, [(1, 0)])
+                self.assertEqual(store.false_positives, 1)
 
     def test_history_replaces_cold_folders_without_losing_matches(self):
         with TemporaryDirectory() as tmp:

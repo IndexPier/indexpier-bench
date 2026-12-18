@@ -10,7 +10,7 @@ from pathlib import Path
 import random
 
 from bloom_sweep import GRID
-from indexpier_bench import FOLDERS, bloom_mask, document_bytes
+from indexpier_bench import BLOOM_POLICIES, FOLDERS, bloom_mask, document_bytes
 
 
 def token_documents(seed, files_per_folder):
@@ -58,13 +58,15 @@ def audit(report):
     rows = token_documents(report["seed"], n)
     negatives = report["files"] * (2 * n - 1)
     results = []
-    for width, probes in GRID:
+    layout = report.get("layout")
+    for width, probes in ([layout] if layout else GRID):
         name = f"{width}B/{probes}"
         counts = false_positives(rows, n, width, probes)
         sample = [counts[i] for i in report["query_ids"]]
-        trials = [r for r in report["runs"] if r["config"] == name]
-        if len(trials) != report["trials"] or any(r["fp_per_query"] != sample for r in trials):
-            raise RuntimeError(f"Candidate counts disagree with timed runs for {name}")
+        for policy in (BLOOM_POLICIES if layout else (name,)):
+            trials = [r for r in report["runs"] if r["config"] == policy]
+            if len(trials) != report["trials"] or any(r["fp_per_query"] != sample for r in trials):
+                raise RuntimeError(f"Candidate counts disagree with timed runs for {policy}")
         results.append(dict(config=name, false_positives=sum(counts),
                             false_positive_rate=sum(counts) / negatives,
                             worst_id=counts.index(max(counts)), worst_fp=max(counts),

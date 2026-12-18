@@ -1,0 +1,255 @@
+{
+  "seed": 20261219,
+  "trials": 3,
+  "layout": [
+    64,
+    6
+  ],
+  "python": "3.14.4",
+  "sqlite": "3.53.0",
+  "os": "Darwin",
+  "arch": "arm64",
+  "folders": 20,
+  "files": 100000,
+  "corpus_bytes": 240867553,
+  "query_ids": [
+    8647
+  ],
+  "absent_ids": [
+    8647
+  ],
+  "checked_queries": 12,
+  "runs": [
+    {
+      "trial": 1,
+      "config": "fts5",
+      "total_ms": 4675.875291010016,
+      "setup_ms": 4675.405500005581,
+      "hits": 0,
+      "search_ms": 0.46791700879111886,
+      "max_ms": 0.46791700879111886,
+      "fp_per_query": [],
+      "first_ms": 4675.8734170143725,
+      "p95_ms": 0.46791700879111886,
+      "scans": 0,
+      "builds": 20,
+      "peak_db_bytes": 41029632,
+      "bloom_checks": 0,
+      "false_positives": 0
+    },
+    {
+      "trial": 1,
+      "config": "bloom",
+      "total_ms": 5326.790749997599,
+      "setup_ms": 3477.9806249862304,
+      "hits": 0,
+      "search_ms": 1848.805750007159,
+      "max_ms": 1848.805750007159,
+      "fp_per_query": [
+        99936
+      ],
+      "first_ms": 5326.7863749933895,
+      "p95_ms": 1848.805750007159,
+      "scans": 99936,
+      "builds": 20,
+      "peak_db_bytes": 6400000,
+      "bloom_checks": 100000,
+      "false_positives": 99936,
+      "false_positive_rate": 0.99936
+    },
+    {
+      "trial": 1,
+      "config": "sliced",
+      "total_ms": 5470.574250008212,
+      "setup_ms": 3586.2857090105535,
+      "hits": 0,
+      "search_ms": 1884.2834579991177,
+      "max_ms": 1884.2834579991177,
+      "fp_per_query": [
+        99936
+      ],
+      "first_ms": 5470.569167009671,
+      "p95_ms": 1884.2834579991177,
+      "scans": 99936,
+      "builds": 20,
+      "peak_db_bytes": 6400000,
+      "bloom_checks": 100000,
+      "false_positives": 99936,
+      "false_positive_rate": 0.99936
+    },
+    {
+      "trial": 1,
+      "config": "mapped",
+      "total_ms": 5426.835208010743,
+      "setup_ms": 3572.510416008299,
+      "hits": 0,
+      "search_ms": 1854.3213750090217,
+      "max_ms": 1854.3213750090217,
+      "fp_per_query": [
+        99936
+      ],
+      "first_ms": 5426.831791017321,
+      "p95_ms": 1854.3213750090217,
+      "scans": 99936,
+      "builds": 20,
+      "peak_db_bytes": 6400000,
+      "bloom_checks": 100000,
+      "false_positives": 99936,
+      "false_positive_rate": 0.99936
+    },
+    {
+      "trial": 2,
+      "config": "sliced",
+      "total_ms": 5477.619332988979,
+      "setup_ms": 3595.424165992881,
+      "hits": 0,
+      "search_ms": 1882.1923750074347,
+      "max_ms": 1882.1923750074347,
+      "fp_per_query": [
+        99936
+      ],
+      "first_ms": 5477.616541000316,
+      "p95_ms": 1882.1923750074347,
+      "scans": 99936,
+      "builds": 20,
+      "peak_db_bytes": 6400000,
+      "bloom_checks": 100000,
+      "false_positives": 99936,
+      "false_positive_rate": 0.99936
+    },
+    {
+      "trial": 2,
+      "config": "fts5",
+      "total_ms": 4694.884917000309,
+      "setup_ms": 4694.480833000853,
+      "hits": 0,
+      "search_ms": 0.40262500988319516,
+      "max_ms": 0.40262500988319516,
+      "fp_per_query": [],
+      "first_ms": 4694.883458010736,
+      "p95_ms": 0.40262500988319516,
+      "scans": 0,
+      "builds": 20,
+      "peak_db_bytes": 41029632,
+      "bloom_checks": 0,
+      "false_positives": 0
+    },
+    {
+      "trial": 2,
+      "config": "mapped",
+      "total_ms": 5433.999041997595,
+      "setup_ms": 3559.3596670078114,
+      "hits": 0,
+      "search_ms": 1874.6359169890638,
+      "max_ms": 1874.6359169890638,
+      "fp_per_query": [
+        99936
+      ],
+      "first_ms": 5433.995583996875,
+      "p95_ms": 1874.6359169890638,
+      "scans": 99936,
+      "builds": 20,
+      "peak_db_bytes": 6400000,
+      "bloom_checks": 100000,
+      "false_positives": 99936,
+      "false_positive_rate": 0.99936
+    },
+    {
+      "trial": 2,
+      "config": "bloom",
+      "total_ms": 5326.962249993812,
+      "setup_ms": 3475.5365000019083,
+      "hits": 0,
+      "search_ms": 1851.423000000068,
+      "max_ms": 1851.423000000068,
+      "fp_per_query": [
+        99936
+      ],
+      "first_ms": 5326.959500001976,
+      "p95_ms": 1851.423000000068,
+      "scans": 99936,
+      "builds": 20,
+      "peak_db_bytes": 6400000,
+      "bloom_checks": 100000,
+      "false_positives": 99936,
+      "false_positive_rate": 0.99936
+    },
+    {
+      "trial": 3,
+      "config": "fts5",
+      "total_ms": 4704.750457996852,
+      "setup_ms": 4704.330167005537,
+      "hits": 0,
+      "search_ms": 0.418958006775938,
+      "max_ms": 0.418958006775938,
+      "fp_per_query": [],
+      "first_ms": 4704.749125012313,
+      "p95_ms": 0.418958006775938,
+      "scans": 0,
+      "builds": 20,
+      "peak_db_bytes": 41029632,
+      "bloom_checks": 0,
+      "false_positives": 0
+    },
+    {
+      "trial": 3,
+      "config": "mapped",
+      "total_ms": 5416.354959001183,
+      "setup_ms": 3556.386750002275,
+      "hits": 0,
+      "search_ms": 1859.9634999991395,
+      "max_ms": 1859.9634999991395,
+      "fp_per_query": [
+        99936
+      ],
+      "first_ms": 5416.350250001415,
+      "p95_ms": 1859.9634999991395,
+      "scans": 99936,
+      "builds": 20,
+      "peak_db_bytes": 6400000,
+      "bloom_checks": 100000,
+      "false_positives": 99936,
+      "false_positive_rate": 0.99936
+    },
+    {
+      "trial": 3,
+      "config": "sliced",
+      "total_ms": 5472.7138330054,
+      "setup_ms": 3604.1172920085955,
+      "hits": 0,
+      "search_ms": 1868.5932920052437,
+      "max_ms": 1868.5932920052437,
+      "fp_per_query": [
+        99936
+      ],
+      "first_ms": 5472.710584013839,
+      "p95_ms": 1868.5932920052437,
+      "scans": 99936,
+      "builds": 20,
+      "peak_db_bytes": 6400000,
+      "bloom_checks": 100000,
+      "false_positives": 99936,
+      "false_positive_rate": 0.99936
+    },
+    {
+      "trial": 3,
+      "config": "bloom",
+      "total_ms": 5329.605749997427,
+      "setup_ms": 3482.6879169995664,
+      "hits": 0,
+      "search_ms": 1846.9152089965064,
+      "max_ms": 1846.9152089965064,
+      "fp_per_query": [
+        99936
+      ],
+      "first_ms": 5329.603125996073,
+      "p95_ms": 1846.9152089965064,
+      "scans": 99936,
+      "builds": 20,
+      "peak_db_bytes": 6400000,
+      "bloom_checks": 100000,
+      "false_positives": 99936,
+      "false_positive_rate": 0.99936
+    }
+  ]
+}

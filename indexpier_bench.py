@@ -7,6 +7,7 @@ from functools import lru_cache
 from hashlib import blake2b
 import json
 from math import ceil
+from mmap import ACCESS_READ, mmap
 from pathlib import Path
 import platform
 import random
@@ -21,7 +22,8 @@ FOLDERS = 20
 FILES = 100
 QUERIES = 60
 CAPACITY = 4
-POLICIES = ("scan", "full", "lazy", "fixed4", "adapt4", "bloom")
+POLICIES = ("scan", "full", "lazy", "fixed4", "adapt4", "bloom", "sliced")
+BLOOM_POLICIES = ("bloom", "mapped", "sliced")
 BLOOM_BYTES = 64
 PROBES = Struct("<6H")
 ALL = tuple(range(FOLDERS))
@@ -83,6 +85,40 @@ def bloom_mask(token, width=BLOOM_BYTES, probes=6):
     return mask
 
 
+def set_bits(bits):
+    while bits:
+        low = bits & -bits
+        yield low.bit_length() - 1
+        bits ^= low
+
+
+def sliced_data(docs, width, probes):
+    """Pack one column per Bloom bit. Bit j within a column denotes file j."""
+    stride = (len(docs) + 7) // 8
+    data = bytearray(stride * width * 8)
+    # Bound the transient token-to-file map. Blocks start on byte boundaries.
+    mask_for = lru_cache(maxsize=2048)(bloom_mask)
+    for start in range(0, len(docs), 1024):
+        block = docs[start:start + 1024]
+        size = (len(block) + 7) // 8
+        postings = {}
+        for j, path in enumerate(block):
+            byte, bit = divmod(j, 8)
+            for token in set(path.read_bytes().split()):
+                if token not in postings:
+                    postings[token] = bytearray(size)
+                postings[token][byte] |= 1 << bit
+        columns = [0] * (width * 8)
+        for token, ids in postings.items():
+            files = int.from_bytes(ids, "little")
+            for position in set_bits(mask_for(token, width, probes)):
+                columns[position] |= files
+        for position, files in enumerate(columns):
+            offset = position * stride + start // 8
+            data[offset:offset + size] = files.to_bytes(size, "little")
+    return data
+
+
 class FolderIndexes:
     def __init__(self, root, paths, *, width=BLOOM_BYTES, probes=6):
         if width <= 0 or not 1 <= probes <= 12:
@@ -92,6 +128,7 @@ class FolderIndexes:
         self.root = root
         self.paths = paths
         self.indexes = {}
+        self.maps = {}
         self.builds = 0
         self.peak_bytes = 0
         self.scanned = 0
@@ -99,34 +136,66 @@ class FolderIndexes:
         self.false_positives = 0
         self.recent = deque(maxlen=12)
 
-    def build_bloom(self, folder):
+    def build_bloom(self, folder, policy="bloom"):
+        docs = self.paths[folder]
+        path = self.root / f"{folder}.bloom"
+        if policy == "sliced":
+            data = sliced_data(docs, self.width, self.probes)
+        else:
+            data = self.row_data(docs)
+        self.peak_bytes += path.write_bytes(data)
+        if policy in ("mapped", "sliced") and data:
+            with path.open("rb") as source:
+                self.maps[folder] = mmap(source.fileno(), 0, access=ACCESS_READ)
+        self.builds += 1
+
+    def row_data(self, docs):
         # The same identifiers appear in every folder. Use one filter per file.
         mask_for = lru_cache(maxsize=2048)(bloom_mask)
         data = bytearray()
-        for path in self.paths[folder]:
+        for path in docs:
             signature = 0
             for token in set(path.read_bytes().split()):
                 signature |= mask_for(token, self.width, self.probes)
             data.extend(signature.to_bytes(self.width, "little"))
-        self.peak_bytes += (self.root / f"{folder}.bloom").write_bytes(data)
-        self.builds += 1
+        return data
 
-    def bloom_search(self, scope, token, needle):
+    def candidates(self, folder, mask, policy):
+        count = len(self.paths[folder])
+        if not count:
+            return
+        data = (self.root / f"{folder}.bloom").read_bytes() if policy == "bloom" else self.maps[folder]
+        if policy == "sliced":
+            stride = (count + 7) // 8
+            if len(data) != self.width * 8 * stride:
+                raise RuntimeError(f"Invalid sliced index size for folder {folder}")
+            remaining = (1 << count) - 1
+            for position in set_bits(mask):
+                offset = position * stride
+                remaining &= int.from_bytes(data[offset:offset + stride], "little")
+                if not remaining:
+                    return
+            yield from set_bits(remaining)
+        else:
+            if len(data) != count * self.width:
+                raise RuntimeError(f"Invalid Bloom index size for folder {folder}")
+            for j in range(count):
+                offset = j * self.width
+                bits = int.from_bytes(data[offset:offset + self.width], "little")
+                if bits & mask == mask:
+                    yield j
+
+    def bloom_search(self, scope, token, needle, policy, capture):
         mask = bloom_mask(token, self.width, self.probes)
         matches = []
         for folder in scope:
-            data = (self.root / f"{folder}.bloom").read_bytes()
             docs = self.paths[folder]
-            if len(data) != len(docs) * self.width:
-                raise RuntimeError(f"Invalid Bloom index size for folder {folder}")
             self.bloom_checks += len(docs)
-            for j, path in enumerate(docs):
-                offset = j * self.width
-                bits = int.from_bytes(data[offset:offset + self.width], "little")
-                if bits & mask != mask:
-                    continue
+            for j in self.candidates(folder, mask, policy):
+                if capture is not None:
+                    capture.append((folder, j))
                 self.scanned += 1
-                if needle in path.read_bytes():
+                if needle in docs[j].read_bytes():
                     matches.append((folder, j))
                 else:
                     self.false_positives += 1
@@ -145,6 +214,8 @@ class FolderIndexes:
         self.peak_bytes = max(self.peak_bytes, size)
 
     def close(self):
+        for mapping in self.maps.values():
+            mapping.close()
         for db in self.indexes.values():
             db.close()
 
@@ -161,11 +232,11 @@ class FolderIndexes:
                 (self.root / f"{victim}.db").unlink()
             self.build(folder)
 
-    def search(self, scope, number, policy):
+    def search(self, scope, number, policy, capture=None):
         token = f"key{number:03}"
         needle = f" {token} ".encode()
-        if policy == "bloom":
-            return self.bloom_search(scope, token.encode(), needle)
+        if policy in BLOOM_POLICIES:
+            return self.bloom_search(scope, token.encode(), needle, policy, capture)
         matches = []
         for folder in scope:
             if policy == "lazy" and folder not in self.indexes:
@@ -183,7 +254,7 @@ class FolderIndexes:
         return matches
 
 
-def run(paths, steps, policy, *, width=BLOOM_BYTES, probes=6, absent=()):
+def run(paths, steps, policy, *, width=BLOOM_BYTES, probes=6, absent=(), captures=None):
     with TemporaryDirectory() as tmp, ExitStack() as stack:
         store = FolderIndexes(Path(tmp), paths, width=width, probes=probes)
         stack.callback(store.close)
@@ -195,16 +266,17 @@ def run(paths, steps, policy, *, width=BLOOM_BYTES, probes=6, absent=()):
         elif policy == "fixed4":
             for i in range(CAPACITY):
                 store.build(i)
-        elif policy == "bloom":
+        elif policy in BLOOM_POLICIES:
             for i in ALL:
-                store.build_bloom(i)
+                store.build_bloom(i, policy)
         setup = perf_counter() - start
         hits = 0
         fp_counts = []
         for scope, number in steps:
             before = perf_counter()
             previous_fp = store.false_positives
-            matches = store.search(scope, number, policy)
+            capture = [] if captures is not None else None
+            matches = store.search(scope, number, policy, capture)
             expected = [] if number in absent else [(i, number) for i in scope]
             if sorted(matches) != expected:
                 raise RuntimeError(f"Incorrect results for {policy}, {scope}, {number}")
@@ -212,7 +284,9 @@ def run(paths, steps, policy, *, width=BLOOM_BYTES, probes=6, absent=()):
             if policy == "adapt4":
                 store.adapt(scope)
             times.append((perf_counter() - before) * 1000)
-            if policy == "bloom":
+            if captures is not None:
+                captures.append(capture)
+            if policy in BLOOM_POLICIES:
                 fp_counts.append(store.false_positives - previous_fp)
         total = perf_counter() - start
         return dict(total_ms=total * 1000, setup_ms=setup * 1000, hits=hits,
@@ -249,12 +323,14 @@ def display(report):
         for policy in POLICIES:
             rows = [r for r in report["runs"]
                     if r["global_percent"] == p and r["policy"] == policy]
+            if not rows:  # Reports from before the sliced policy have six policies.
+                continue
             total, setup, first, p95, peak, scans, fp = (
                 median(r[k] for r in rows)
                 for k in ("total_ms", "setup_ms", "first_ms", "p95_ms", "peak_db_bytes",
                           "scans", "false_positives")
             )
-            fp_label = str(int(fp)) if policy == "bloom" else "-"
+            fp_label = str(int(fp)) if policy in BLOOM_POLICIES else "-"
             print(f"{p:>4}%   {policy:<7} {total:>7.2f}  {setup:>7.2f}  "
                   f"{first:>7.2f}  {p95:>7.2f}  {peak / 1024:>9.1f}  {scans:>6.0f}  {fp_label:>3}")
 

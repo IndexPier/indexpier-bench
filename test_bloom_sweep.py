@@ -44,6 +44,25 @@ class SweepTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "disagree"):
             audit(report)
 
+    def test_layouts_agree_with_audit_for_non_aligned_folders(self):
+        with redirect_stderr(StringIO()):
+            report = sweep(63, 20261219, 1, (32, 9))
+        checks = audit(report)
+        self.assertEqual(checks["results"][0]["config"], "32B/9")
+        rows = {row["config"]: row for row in report["runs"]}
+        self.assertEqual(set(rows), {"fts5", "bloom", "mapped", "sliced"})
+        self.assertEqual(rows["sliced"]["peak_db_bytes"], 64 * 32 * FOLDERS)
+        for name in ("mapped", "sliced"):
+            self.assertEqual(rows[name]["fp_per_query"], rows["bloom"]["fp_per_query"])
+
+    def test_single_absent_id_replay(self):
+        with redirect_stderr(StringIO()):
+            report = sweep(60, 20261219, 1, (64, 6), query_id=77)
+        self.assertEqual(report["absent_ids"], [77])
+        self.assertEqual(report["checked_queries"], 4)
+        self.assertTrue(all(r["hits"] == 0 for r in report["runs"]))
+        audit(report)
+
 
 if __name__ == "__main__":
     unittest.main()

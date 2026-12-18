@@ -1,6 +1,6 @@
 **IndexPier Bench**
 
-When does building a file index pay off? This benchmark measures six ways to search the same 2,000 synthetic documents. A second experiment compares nine Bloom filter configurations with SQLite FTS5 across 100,000 files.
+When does building a file index pay off? This benchmark measures seven ways to search the same 2,000 synthetic documents. A second experiment compares nine Bloom filter configurations with SQLite FTS5 across 100,000 files.
 
 **Run it locally**
 
@@ -11,7 +11,7 @@ python3 -m indexpier_bench --trials 1 --global-percent 0
 python3 -m unittest -v
 ```
 
-To reproduce the full experiment and save the per-trial measurements:
+Run the seven policies across all query scopes and save the per-trial measurements.
 
 ```sh
 mkdir -p local-results
@@ -20,7 +20,7 @@ python3 -m indexpier_bench --global-percent 0 25 50 75 100 --trials 3 --seed 202
 
 **What changes when one query can touch every folder?**
 
-In this Apple M4 run, lazy indexing finished first when all queries named a folder. The first global query forced it to index every remaining folder. The Bloom filter had the lowest median total at 25% and 50% global queries. With every query global, full indexing spent more time on setup but finished the trace sooner than Bloom.
+The following six-policy baseline predates the sliced layout. In this Apple M4 run, lazy indexing finished first when all queries named a folder. The first global query forced it to index every remaining folder. The Bloom filter had the lowest median total at 25% and 50% global queries. With every query global, full indexing spent more time on setup but finished the trace sooner than Bloom.
 
 Median total milliseconds for a 60-query trace, including startup and any index builds.
 
@@ -52,6 +52,7 @@ The timed trace only queries existing IDs. In a separate check of 900 absent IDs
 - `fixed4` prebuilds folders 0–3. This gives it an advantage during the first half of the local trace.
 - `adapt4` tracks folder access over the last 12 queries. After each query it considers the four most frequent folders, favoring resident indexes on ties. It builds an index after at least three appearances and evicts a least-used index when full.
 - `bloom` writes one binary file per folder up front and checks per-file signatures on every query.
+- `sliced` stores one column of file IDs per Bloom bit and checks only the columns selected by the query.
 
 Both four-folder policies scan any remaining folders in scope. The cap limits folder count, not bytes.
 
@@ -63,7 +64,7 @@ Each folder contains 100 files. Each file contains 300 sampled Korean words and 
 - `setup_ms` measures prebuilding. `first_ms` includes setup plus the first query. `p95_ms` uses the nearest rank over 60 queries, including on-demand builds and excluding setup.
 - `scans` counts source-file reads at query time, including candidate verification. It excludes setup and index reads.
 - `builds` counts folder indexes built. `peak_db_bytes` measures the peak combined logical size of live SQLite or Bloom index files, excluding journals and memory.
-- `bloom_checks` counts file signatures tested. `false_positives` (FP) counts candidates rejected by exact verification. Both counters are zero for other policies.
+- `bloom_checks` counts logical file signatures covered, including signatures tested together by column. `false_positives` (FP) counts candidates rejected by exact verification. Both counters are zero for other policies.
 
 The runner reads every file once before measurement and uses fresh databases for each trial. This is a warm-cache experiment on exact identifiers. It does not measure natural-language relevance, incremental updates, cold starts after reboot, or AI token usage.
 
@@ -105,7 +106,34 @@ Omit `--json` for a terminal summary. The full experiment compares nine configur
 
 Each file gets 32, 64 or 128 bytes. The three-probe filter uses the first three positions of the original six. The nine-probe filter adds three positions from a second BLAKE2b digest with personalization `extra`. These are bit probes, not nine independent digest computations.
 
-**Interpreting the two experiments**
+**100,000 files · Does a different bit layout help?**
+
+Bit-slicing cut search time from 1,002.0 ms to 41.9 ms for the same 60 global queries on this Apple M4. Mapping the row files alone took 981.9 ms. The bit-sliced and row filters both used 6,400,000 bytes and verified the same 2,018 candidate files per trace. SQLite FTS5 was fastest after setup.
+
+```text
+Layout       Build ms   Search ms    Total ms    P95 ms   Disk MiB
+Row            3433.4      1002.0      4424.5     17.10       6.10
+Mapped row     3531.2       981.9      4521.2     17.04       6.10
+Bit-sliced     3539.5        41.9      3581.3      0.81       6.10
+SQLite FTS5    4697.2         9.0      4706.5      0.16      39.13
+```
+
+Each column is a median over three shuffled trials. Compare timings within this run. The corpus and 60 query IDs match the earlier size sweep, but machine load and absolute timings vary between runs. The test verifies known answers and compares the ordered candidate IDs for every query across all three Bloom variants. Candidate collection and exact source checks are timed. Equality checks between runs happen afterward.
+
+A row filter keeps the 512 bits of one file together. The sliced layout packs the same bit position across 5,000 files into a 625-byte column. A query intersects up to six columns per folder and reads the original files for the remaining candidates. Building this index uses blocks of up to 1,024 files. Both mapped layouts open a read-only mapping during setup. Short final bytes are padded when the folder size is not divisible by eight.
+
+**Stress case.** A separate replay of the absent ID `key8647` from the previous audit made all three Bloom layouts open 99,936 files. All returned zero matches. Median sliced search time was 1,882.2 ms versus 1,848.8 ms for rows and 0.42 ms for FTS5. Changing the bit layout cannot remove the cost of verifying those candidates. This intentionally selected worst case is outside the 60-query trace.
+
+```sh
+mkdir -p local-results
+python3 -m bloom_sweep --layouts 64 6 --json > local-results/layouts.json
+python3 -m bloom_audit local-results/layouts.json
+python3 -m bloom_sweep --layouts 64 6 --query-id 8647 --json > local-results/replay.json
+```
+
+The timed runs are in `results/macos-arm64-layouts-100k.json` and `results/macos-arm64-layouts-8647.json`. Use `--files-per-folder 63 --trials 1` for a quick layout check without the replay. The count-only audit for the 64-byte, six-probe layout matches `results/macos-arm64-100k-audit.json`.
+
+**Interpreting the experiments**
 
 - Timings come from real files. Setup includes reading the corpus to build indexes. Search includes candidate verification and result checks. File generation, the warm-up pass and cleanup are outside the timer. The total includes a small amount of loop overhead. The P95 column reports the median of three per-trial query percentiles.
 - The separate audit recreates the seeded tokens in memory and transposes the filter bits into document sets. It intersects sets for each of 5,000 present and 5,000 absent IDs. This counts possible extra reads without timing or opening files. It verifies candidate counts against every timed Bloom query in every trial.
