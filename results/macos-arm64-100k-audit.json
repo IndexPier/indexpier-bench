@@ -1,0 +1,80 @@
+{
+  "seed": 20261219,
+  "files": 100000,
+  "ids": 10000,
+  "negative_pairs_per_config": 999900000,
+  "results": [
+    {
+      "config": "32B/3",
+      "false_positives": 37686306,
+      "false_positive_rate": 0.03769007500750075,
+      "worst_id": 5010,
+      "worst_fp": 100000,
+      "above_half": 351
+    },
+    {
+      "config": "32B/6",
+      "false_positives": 40050914,
+      "false_positive_rate": 0.0400549194919492,
+      "worst_id": 8680,
+      "worst_fp": 99983,
+      "above_half": 363
+    },
+    {
+      "config": "32B/9",
+      "false_positives": 66228940,
+      "false_positive_rate": 0.06623556355635564,
+      "worst_id": 5408,
+      "worst_fp": 99977,
+      "above_half": 589
+    },
+    {
+      "config": "64B/3",
+      "false_positives": 5996888,
+      "false_positive_rate": 0.005997487748774877,
+      "worst_id": 5010,
+      "worst_fp": 99981,
+      "above_half": 55
+    },
+    {
+      "config": "64B/6",
+      "false_positives": 1334379,
+      "false_positive_rate": 0.0013345124512451245,
+      "worst_id": 8647,
+      "worst_fp": 99936,
+      "above_half": 11
+    },
+    {
+      "config": "64B/9",
+      "false_positives": 1903384,
+      "false_positive_rate": 0.0019035743574357437,
+      "worst_id": 7389,
+      "worst_fp": 99904,
+      "above_half": 17
+    },
+    {
+      "config": "128B/3",
+      "false_positives": 1070264,
+      "false_positive_rate": 0.0010703710371037104,
+      "worst_id": 8109,
+      "worst_fp": 99974,
+      "above_half": 10
+    },
+    {
+      "config": "128B/6",
+      "false_positives": 8312,
+      "false_positive_rate": 8.312831283128312e-06,
+      "worst_id": 2908,
+      "worst_fp": 739,
+      "above_half": 0
+    },
+    {
+      "config": "128B/9",
+      "false_positives": 1699,
+      "false_positive_rate": 1.699169916991699e-06,
+      "worst_id": 5686,
+      "worst_fp": 860,
+      "above_half": 0
+    }
+  ]
+}

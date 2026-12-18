@@ -1,6 +1,6 @@
 **IndexPier Bench**
 
-When does building a file index pay off? This benchmark measures six ways to search the same 2,000 synthetic documents. Change how often a query spans every folder to see what happens to total time, first response and disk usage.
+When does building a file index pay off? This benchmark measures six ways to search the same 2,000 synthetic documents. A second experiment compares nine Bloom filter configurations with SQLite FTS5 across 100,000 files.
 
 **Run it locally**
 
@@ -66,3 +66,48 @@ Each folder contains 100 files. Each file contains 300 sampled Korean words and 
 - `bloom_checks` counts file signatures tested. `false_positives` (FP) counts candidates rejected by exact verification. Both counters are zero for other policies.
 
 The runner reads every file once before measurement and uses fresh databases for each trial. This is a warm-cache experiment on exact identifiers. It does not measure natural-language relevance, incremental updates, cold starts after reboot, or AI token usage.
+
+**100,000 files · Bloom filter sizes and probes**
+
+On Apple M4, the original 64-byte, six-probe configuration used **84.4% less index space** than full FTS5. It built faster, but each lookup had to check every file signature. After setup, 60 global searches took 2.269 seconds with Bloom and 0.019 seconds with FTS5. The small gap in total time is workload-dependent.
+
+Median of three trials per configuration. The FP column comes from a separate 10,000-ID audit. Timings cover the 60-query trace. Each column is summarized independently.
+
+```text
+Config   Disk MiB   Build s   Search s   Total s   P95 ms   Audit FP
+fts5        39.13     9.355      0.019     9.373     0.35           -
+32B/3        3.05     6.881      2.297     9.171    75.36   3.769008%
+32B/6        3.05     6.833     10.151    16.985   123.51   4.005492%
+32B/9        3.05     7.074     14.900    21.974   173.51   6.623556%
+64B/3        6.10     6.867      2.308     9.200    60.97   0.599749%
+64B/6        6.10     6.886      2.269     9.147    39.90   0.133451%
+64B/9        6.10     7.021      2.249     9.270    39.65   0.190357%
+128B/3      12.21     6.867      3.144    10.026    55.04   0.107037%
+128B/6      12.21     6.908      3.120    10.047    55.09   0.000831%
+128B/9      12.21     7.032      3.127    10.188    54.64   0.000170%
+```
+
+At 32 bytes, the nine-probe filter generated 348,742 false candidates in the timed trace, compared with 13,054 for three probes. Three IDs accounted for nearly 300,000 of those extra reads. At 128 bytes, nine probes produced no false candidates on the timed sample but still produced 1,699 in the broader audit.
+
+The original 64-byte filter with six probes had 11 IDs for which more than half the corpus passed incorrectly. The 128-byte variants with six or nine probes had none. The broader audit illustrates why latency from the short trace alone is insufficient to choose filter parameters.
+
+Raw data from the 1,800 verified timed searches is in `results/macos-arm64-100k.json`. The candidate counts are in `results/macos-arm64-100k-audit.json`. The test corpus and filter files are generated locally.
+
+Run the size experiment independently of the original 2,000-file benchmark. The default creates 100,000 temporary files. To check compatibility first, use `--files-per-folder 60 --trials 1`.
+
+```sh
+mkdir -p local-results
+python3 -m bloom_sweep --json > local-results/sweep.json
+python3 -m bloom_audit local-results/sweep.json > local-results/audit.json
+```
+
+Omit `--json` for a terminal summary. The full experiment compares nine configurations with SQLite FTS5 over the same files. The order changes in each of three trials. Each trial starts with fresh indexes and uses the same global trace of 30 present and 30 absent identifiers. A present ID occurs once in each of the 20 folders. Every candidate from a Bloom filter is verified against the source bytes. A wrong result aborts the run.
+
+Each file gets 32, 64 or 128 bytes. The three-probe filter uses the first three positions of the original six. The nine-probe filter adds three positions from a second BLAKE2b digest with personalization `extra`. These are bit probes, not nine independent digest computations.
+
+**Interpreting the two experiments**
+
+- Timings come from real files. Setup includes reading the corpus to build indexes. Search includes candidate verification and result checks. File generation, the warm-up pass and cleanup are outside the timer. The total includes a small amount of loop overhead. The P95 column reports the median of three per-trial query percentiles.
+- The separate audit recreates the seeded tokens in memory and transposes the filter bits into document sets. It intersects sets for each of 5,000 present and 5,000 absent IDs. This counts possible extra reads without timing or opening files. It verifies candidate counts against every timed Bloom query in every trial.
+- FP rate is the number of incorrect candidates divided by the number of nonmatching file–query pairs. This differs from the share of incorrect final answers. `above_half` counts IDs with more than 50,000 incorrect candidates in the 100,000-file run.
+- The toy vocabulary is shared across files. A query that collides with common words can produce many candidates at once. Repeating a trace measures timing variation, not the diversity of possible query terms. Treat these results as specific to this corpus, seed and workload.

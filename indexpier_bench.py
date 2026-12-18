@@ -32,7 +32,12 @@ WORDS = (
 ).split()
 
 
-def make_corpus(root, seed):
+def document_bytes(rng, number):
+    body = " ".join(rng.choices(WORDS, k=300))
+    return f" {body} key{number:03} ".encode()
+
+
+def make_corpus(root, seed, files_per_folder=FILES):
     rng = random.Random(seed)
     paths = []
     size = 0
@@ -40,17 +45,16 @@ def make_corpus(root, seed):
         directory = root / str(folder)
         directory.mkdir()
         docs = []
-        for number in range(FILES):
+        for number in range(files_per_folder):
             path = directory / f"{number}.txt"
-            body = " ".join(rng.choices(WORDS, k=300))
-            size += path.write_bytes(f" {body} key{number:03} ".encode())
+            size += path.write_bytes(document_bytes(rng, number))
             docs.append(path)
         paths.append(docs)
     # Read each file once before timing. OS cache residency is not guaranteed.
     for docs in paths:
         for path in docs:
             path.read_bytes()
-    return paths, size, rng.sample(range(FILES), QUERIES)
+    return paths, size, rng.sample(range(files_per_folder), QUERIES)
 
 
 def trace(terms, global_percent, seed):
@@ -66,16 +70,25 @@ def trace(terms, global_percent, seed):
     return steps
 
 
-def bloom_mask(token):
+def bloom_mask(token, width=BLOOM_BYTES, probes=6):
     digest = blake2b(token, digest_size=PROBES.size).digest()
+    positions = PROBES.unpack(digest)
+    if probes > 6:
+        # Preserve the original six positions when adding more probes.
+        extra = blake2b(token, digest_size=PROBES.size, person=b"extra").digest()
+        positions += PROBES.unpack(extra)
     mask = 0
-    for value in PROBES.unpack(digest):
-        mask |= 1 << (value % (8 * BLOOM_BYTES))
+    for value in positions[:probes]:
+        mask |= 1 << (value % (8 * width))
     return mask
 
 
 class FolderIndexes:
-    def __init__(self, root, paths):
+    def __init__(self, root, paths, *, width=BLOOM_BYTES, probes=6):
+        if width <= 0 or not 1 <= probes <= 12:
+            raise ValueError("Bloom filters require a positive byte width and 1–12 probes")
+        self.width = width
+        self.probes = probes
         self.root = root
         self.paths = paths
         self.indexes = {}
@@ -93,23 +106,23 @@ class FolderIndexes:
         for path in self.paths[folder]:
             signature = 0
             for token in set(path.read_bytes().split()):
-                signature |= mask_for(token)
-            data.extend(signature.to_bytes(BLOOM_BYTES, "little"))
+                signature |= mask_for(token, self.width, self.probes)
+            data.extend(signature.to_bytes(self.width, "little"))
         self.peak_bytes += (self.root / f"{folder}.bloom").write_bytes(data)
         self.builds += 1
 
     def bloom_search(self, scope, token, needle):
-        mask = bloom_mask(token)
+        mask = bloom_mask(token, self.width, self.probes)
         matches = []
         for folder in scope:
             data = (self.root / f"{folder}.bloom").read_bytes()
             docs = self.paths[folder]
-            if len(data) != len(docs) * BLOOM_BYTES:
+            if len(data) != len(docs) * self.width:
                 raise RuntimeError(f"Invalid Bloom index size for folder {folder}")
             self.bloom_checks += len(docs)
             for j, path in enumerate(docs):
-                offset = j * BLOOM_BYTES
-                bits = int.from_bytes(data[offset:offset + BLOOM_BYTES], "little")
+                offset = j * self.width
+                bits = int.from_bytes(data[offset:offset + self.width], "little")
                 if bits & mask != mask:
                     continue
                 self.scanned += 1
@@ -170,9 +183,9 @@ class FolderIndexes:
         return matches
 
 
-def run(paths, steps, policy):
+def run(paths, steps, policy, *, width=BLOOM_BYTES, probes=6, absent=()):
     with TemporaryDirectory() as tmp, ExitStack() as stack:
-        store = FolderIndexes(Path(tmp), paths)
+        store = FolderIndexes(Path(tmp), paths, width=width, probes=probes)
         stack.callback(store.close)
         times = []
         start = perf_counter()
@@ -186,16 +199,24 @@ def run(paths, steps, policy):
             for i in ALL:
                 store.build_bloom(i)
         setup = perf_counter() - start
+        hits = 0
+        fp_counts = []
         for scope, number in steps:
             before = perf_counter()
+            previous_fp = store.false_positives
             matches = store.search(scope, number, policy)
-            if sorted(matches) != [(i, number) for i in scope]:
+            expected = [] if number in absent else [(i, number) for i in scope]
+            if sorted(matches) != expected:
                 raise RuntimeError(f"Incorrect results for {policy}, {scope}, {number}")
+            hits += len(matches)
             if policy == "adapt4":
                 store.adapt(scope)
             times.append((perf_counter() - before) * 1000)
+            if policy == "bloom":
+                fp_counts.append(store.false_positives - previous_fp)
         total = perf_counter() - start
-        return dict(total_ms=total * 1000, setup_ms=setup * 1000,
+        return dict(total_ms=total * 1000, setup_ms=setup * 1000, hits=hits,
+                    search_ms=sum(times), max_ms=max(times), fp_per_query=fp_counts,
                     first_ms=setup * 1000 + times[0],
                     p95_ms=sorted(times)[ceil(0.95 * len(times)) - 1],
                     scans=store.scanned, builds=store.builds, peak_db_bytes=store.peak_bytes,
