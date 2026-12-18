@@ -29,11 +29,47 @@ class BenchmarkTests(unittest.TestCase):
             for policy in bench.POLICIES:
                 with self.subTest(policy=policy):
                     result = bench.run(paths, [((0,), 0), (bench.ALL, 0)], policy)
-                    expected = dict(scan=0, full=20, lazy=20, fixed4=4, adapt4=0)
+                    expected = dict(scan=0, full=20, lazy=20, fixed4=4, adapt4=0, bloom=20)
                     self.assertEqual(result["builds"], expected[policy])
                     self.assertGreaterEqual(result["total_ms"], result["first_ms"])
             with self.assertRaisesRegex(RuntimeError, "Incorrect results"):
                 bench.run(paths, [((0,), 1)], "scan")
+
+    def test_bloom_skips_negatives_and_verifies_false_positives(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            docs = [root / f"{j}.txt" for j in range(3)]
+            for j, path in enumerate(docs):
+                path.write_bytes(f" 검색 key{j:03} ".encode())
+            with closing(bench.FolderIndexes(root, [docs])) as store:
+                store.build_bloom(0)
+                self.assertEqual(store.peak_bytes, 3 * bench.BLOOM_BYTES)
+                self.assertEqual(store.search((0,), 1, "bloom"), [(0, 1)])
+                self.assertEqual(store.scanned, 1)
+                self.assertEqual(store.bloom_checks, 3)
+                self.assertEqual(store.search((0,), 999, "bloom"), [])
+                # Saturate all filters so even nonmatching files become candidates.
+                index = root / "0.bloom"
+                index.write_bytes(b"\xff" * store.peak_bytes)
+                before = store.false_positives
+                self.assertEqual(store.search((0,), 1, "bloom"), [(0, 1)])
+                self.assertEqual(store.false_positives - before, 2)
+                index.write_bytes(b"")
+                with self.assertRaisesRegex(RuntimeError, "Invalid Bloom index size"):
+                    store.search((0,), 1, "bloom")
+
+    def test_bloom_missing_identifiers(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths, _, _ = bench.make_corpus(root, 20261219)
+            with closing(bench.FolderIndexes(root, paths)) as store:
+                for folder in bench.ALL:
+                    store.build_bloom(folder)
+                for number in range(bench.FILES, 1000):
+                    self.assertEqual(store.search(bench.ALL, number, "bloom"), [], number)
+                self.assertEqual(store.bloom_checks, (1000 - bench.FILES) * bench.FILES * bench.FOLDERS)
+                self.assertEqual(store.scanned, store.false_positives)
+                self.assertLess(store.scanned, store.bloom_checks)
 
     def test_history_replaces_cold_folders_without_losing_matches(self):
         with TemporaryDirectory() as tmp:

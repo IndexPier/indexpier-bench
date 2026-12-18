@@ -3,6 +3,8 @@
 import argparse
 from collections import Counter, deque
 from contextlib import ExitStack
+from functools import lru_cache
+from hashlib import blake2b
 import json
 from math import ceil
 from pathlib import Path
@@ -10,6 +12,7 @@ import platform
 import random
 import sqlite3
 from statistics import median
+from struct import Struct
 import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -18,7 +21,9 @@ FOLDERS = 20
 FILES = 100
 QUERIES = 60
 CAPACITY = 4
-POLICIES = ("scan", "full", "lazy", "fixed4", "adapt4")
+POLICIES = ("scan", "full", "lazy", "fixed4", "adapt4", "bloom")
+BLOOM_BYTES = 64
+PROBES = Struct("<6H")
 ALL = tuple(range(FOLDERS))
 WORDS = (
     "프로젝트 검색 워커 설정 서비스 개발 기록 문서 회의 백엔드 작업 서버 검색엔진 설계 "
@@ -61,6 +66,14 @@ def trace(terms, global_percent, seed):
     return steps
 
 
+def bloom_mask(token):
+    digest = blake2b(token, digest_size=PROBES.size).digest()
+    mask = 0
+    for value in PROBES.unpack(digest):
+        mask |= 1 << (value % (8 * BLOOM_BYTES))
+    return mask
+
+
 class FolderIndexes:
     def __init__(self, root, paths):
         self.root = root
@@ -69,7 +82,42 @@ class FolderIndexes:
         self.builds = 0
         self.peak_bytes = 0
         self.scanned = 0
+        self.bloom_checks = 0
+        self.false_positives = 0
         self.recent = deque(maxlen=12)
+
+    def build_bloom(self, folder):
+        # The same identifiers appear in every folder. Use one filter per file.
+        mask_for = lru_cache(maxsize=2048)(bloom_mask)
+        data = bytearray()
+        for path in self.paths[folder]:
+            signature = 0
+            for token in set(path.read_bytes().split()):
+                signature |= mask_for(token)
+            data.extend(signature.to_bytes(BLOOM_BYTES, "little"))
+        self.peak_bytes += (self.root / f"{folder}.bloom").write_bytes(data)
+        self.builds += 1
+
+    def bloom_search(self, scope, token, needle):
+        mask = bloom_mask(token)
+        matches = []
+        for folder in scope:
+            data = (self.root / f"{folder}.bloom").read_bytes()
+            docs = self.paths[folder]
+            if len(data) != len(docs) * BLOOM_BYTES:
+                raise RuntimeError(f"Invalid Bloom index size for folder {folder}")
+            self.bloom_checks += len(docs)
+            for j, path in enumerate(docs):
+                offset = j * BLOOM_BYTES
+                bits = int.from_bytes(data[offset:offset + BLOOM_BYTES], "little")
+                if bits & mask != mask:
+                    continue
+                self.scanned += 1
+                if needle in path.read_bytes():
+                    matches.append((folder, j))
+                else:
+                    self.false_positives += 1
+        return matches
 
     def build(self, folder):
         db = sqlite3.connect(self.root / f"{folder}.db")
@@ -103,6 +151,8 @@ class FolderIndexes:
     def search(self, scope, number, policy):
         token = f"key{number:03}"
         needle = f" {token} ".encode()
+        if policy == "bloom":
+            return self.bloom_search(scope, token.encode(), needle)
         matches = []
         for folder in scope:
             if policy == "lazy" and folder not in self.indexes:
@@ -132,6 +182,9 @@ def run(paths, steps, policy):
         elif policy == "fixed4":
             for i in range(CAPACITY):
                 store.build(i)
+        elif policy == "bloom":
+            for i in ALL:
+                store.build_bloom(i)
         setup = perf_counter() - start
         for scope, number in steps:
             before = perf_counter()
@@ -145,7 +198,8 @@ def run(paths, steps, policy):
         return dict(total_ms=total * 1000, setup_ms=setup * 1000,
                     first_ms=setup * 1000 + times[0],
                     p95_ms=sorted(times)[ceil(0.95 * len(times)) - 1],
-                    scans=store.scanned, builds=store.builds, peak_db_bytes=store.peak_bytes)
+                    scans=store.scanned, builds=store.builds, peak_db_bytes=store.peak_bytes,
+                    bloom_checks=store.bloom_checks, false_positives=store.false_positives)
 
 
 def benchmark(seed, trials, percentages):
@@ -169,17 +223,19 @@ def benchmark(seed, trials, percentages):
 def display(report):
     print(f"{report['files']} files   {report['checked_queries']} queries verified   "
           f"{report['trials']} trial(s)   median times in ms")
-    print("global  policy    total    setup    first      p95   peak KiB")
+    print("global  policy    total    setup    first      p95   peak KiB   scans   FP")
     for p in sorted({r["global_percent"] for r in report["runs"]}):
         for policy in POLICIES:
             rows = [r for r in report["runs"]
                     if r["global_percent"] == p and r["policy"] == policy]
-            total, setup, first, p95, peak = (
+            total, setup, first, p95, peak, scans, fp = (
                 median(r[k] for r in rows)
-                for k in ("total_ms", "setup_ms", "first_ms", "p95_ms", "peak_db_bytes")
+                for k in ("total_ms", "setup_ms", "first_ms", "p95_ms", "peak_db_bytes",
+                          "scans", "false_positives")
             )
+            fp_label = str(int(fp)) if policy == "bloom" else "-"
             print(f"{p:>4}%   {policy:<7} {total:>7.2f}  {setup:>7.2f}  "
-                  f"{first:>7.2f}  {p95:>7.2f}  {peak / 1024:>9.1f}")
+                  f"{first:>7.2f}  {p95:>7.2f}  {peak / 1024:>9.1f}  {scans:>6.0f}  {fp_label:>3}")
 
 
 def main():
