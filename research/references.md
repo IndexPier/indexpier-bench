@@ -36,3 +36,16 @@
 - Falk Scholer, Hugh E. Williams, John Yiannis, Justin Zobel, Compression of Inverted Indexes For Fast Query Evaluation, SIGIR 2002. https://people.inf.elte.hu/kiss/cikkek/095%20Compression%20of%20inverted%20indexes%20%288%20oldal%29.pdf
 - Christopher D. Manning, Prabhakar Raghavan, Hinrich Schütze, Introduction to Information Retrieval, 5.3절, Variable byte codes. https://nlp.stanford.edu/IR-book/html/htmledition/variable-byte-codes-1.html
   정렬된 문서 번호의 차이를 가변 바이트로 기록하는 방법을 참고했다. 구현은 낮은 7비트부터 쓰고 다음 바이트가 있으면 최상위 비트를 켠다. 교재의 비트 표기와 바이트 순서가 다르므로 해당 예제의 바이트열을 직접 읽지는 않는다.
+
+**문서 크기와 사전 공간**
+
+- Bingmann 외, COBS 2장. https://arxiv.org/pdf/1905.09624
+  문서 크기로 정렬해서 비슷한 크기의 문서끼리 하위 색인을 구성한다. 실제 문서에서는 단어 수가 다른 문서를 같은 폭의 서명으로 처리할 때 오탐이 어디서 생기는지 확인할 근거다.
+- Manning 외, Introduction to Information Retrieval, Blocked storage. https://nlp.stanford.edu/IR-book/html/htmledition/blocked-storage-1.html
+  단어를 정렬한 사전에서 블록별로 오프셋을 두고 이웃한 단어의 공통 접두사를 생략할 수 있다. 개별 단어에 필요한 포인터 공간과 검색 중 추가로 읽어야 하는 단어 수를 함께 비교할 필요가 있다.
+
+**해시 수와 문서당 공간**
+
+- Burton H. Bloom, Space/Time Trade-offs in Hash Coding with Allowable Errors, Communications of the ACM 1970. https://pages.cs.wisc.edu/~markhill/restricted/cacm70_bloom.pdf
+- Andrei Broder, Michael Mitzenmacher, Network Applications of Bloom Filters: A Survey, 2절. https://graphics.stanford.edu/courses/cs321/Private/Readings/bloomfilters.pdf
+  원소 n개에 m비트, 해시 k개를 쓰면 독립적이고 균등한 해시라는 근사에서 오탐률은 (1 − exp(−kn/m))ᵏ이며 이를 줄이는 실수 k는 (m/n) ln 2다. 이 근사로 문서 길이 구간마다 탐색할 정수 k를 정한다. 실제 한국어의 반복과 조건부 질의 분포 때문에 예측과 관측을 따로 기록한다.

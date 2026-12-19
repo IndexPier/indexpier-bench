@@ -57,18 +57,21 @@ def decode_header(data):
 class FrequencyIndex:
     """Read-only after construction. File IDs and path catalogs are supplied externally."""
 
-    def __init__(self, root, paths, mapping=None, probes=6, budget=None, threshold=0.25):
+    def __init__(self, root, paths, mapping=None, probes=6, budget=None, threshold=0.25,
+                 term_limit=48):
         self.root = root
         self.paths = paths
         self.mapping = mapping
         self.probes = probes
         self.budget = BLOOM_BYTES * sum(map(len, paths)) if budget is None else budget
         self.threshold = threshold
+        self.term_limit = term_limit
         self.maps = {}
         self.index_bytes = 0
 
     def build(self):
-        terms = sample_terms(self.paths, threshold=self.threshold)
+        terms = (sample_terms(self.paths, threshold=self.threshold, limit=self.term_limit)
+                 if self.term_limit else [])
         meta = layout(self.paths, terms, self.budget, self.probes, self.mapping)
         (self.root / "meta").write_bytes(meta)
         width, probes, mapping, dedicated = decode_header(meta)
