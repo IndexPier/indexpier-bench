@@ -1,0 +1,156 @@
+{
+  "corpus": "squad",
+  "files": 18896,
+  "queries": 60,
+  "seed": 20261219,
+  "hits": [
+    2442, 1, 0, 60, 148, 1, 2547, 7, 55, 1, 2981, 9095,
+    7, 1, 0, 1, 0, 3, 4, 5330, 14, 0, 18, 7820,
+    512, 5, 1, 3, 1, 0, 9519, 20, 8345, 13, 64, 24,
+    39, 82, 1, 1, 1, 0, 2, 11132, 1, 0, 0, 4176,
+    3, 2, 1, 2, 3872, 7, 3, 0, 4095, 0, 0, 0
+  ],
+  "python": "3.14.4",
+  "os": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+  "trials": [
+    {
+      "ram1": {
+        "before_peak_bytes": 43892736,
+        "peak_bytes": 71090176,
+        "user_us": 180281,
+        "system_us": 228723,
+        "cpu_us": 409004
+      },
+      "ram4": {
+        "before_peak_bytes": 43892736,
+        "peak_bytes": 77004800,
+        "user_us": 201269,
+        "system_us": 632534,
+        "cpu_us": 833803
+      },
+      "fts5-ram": {
+        "before_peak_bytes": 43991040,
+        "peak_bytes": 62685184,
+        "user_us": 329446,
+        "system_us": 324347,
+        "cpu_us": 653793
+      },
+      "memory": {
+        "before_peak_bytes": 43810816,
+        "peak_bytes": 82034688,
+        "user_us": 364855,
+        "system_us": 322151,
+        "cpu_us": 687006
+      }
+    },
+    {
+      "ram4": {
+        "before_peak_bytes": 44072960,
+        "peak_bytes": 77545472,
+        "user_us": 202290,
+        "system_us": 617904,
+        "cpu_us": 820194
+      },
+      "fts5-ram": {
+        "before_peak_bytes": 43892736,
+        "peak_bytes": 62472192,
+        "user_us": 327348,
+        "system_us": 320864,
+        "cpu_us": 648212
+      },
+      "memory": {
+        "before_peak_bytes": 43909120,
+        "peak_bytes": 81707008,
+        "user_us": 361962,
+        "system_us": 323142,
+        "cpu_us": 685104
+      },
+      "ram1": {
+        "before_peak_bytes": 43876352,
+        "peak_bytes": 70991872,
+        "user_us": 178202,
+        "system_us": 305187,
+        "cpu_us": 483389
+      }
+    },
+    {
+      "ram4": {
+        "before_peak_bytes": 44023808,
+        "peak_bytes": 77594624,
+        "user_us": 203252,
+        "system_us": 638692,
+        "cpu_us": 841944
+      },
+      "fts5-ram": {
+        "before_peak_bytes": 43974656,
+        "peak_bytes": 62701568,
+        "user_us": 331473,
+        "system_us": 322045,
+        "cpu_us": 653518
+      },
+      "memory": {
+        "before_peak_bytes": 43859968,
+        "peak_bytes": 81641472,
+        "user_us": 360453,
+        "system_us": 318225,
+        "cpu_us": 678678
+      },
+      "ram1": {
+        "before_peak_bytes": 44023808,
+        "peak_bytes": 70975488,
+        "user_us": 178801,
+        "system_us": 298741,
+        "cpu_us": 477542
+      }
+    }
+  ],
+  "median": {
+    "ram1": {
+      "before_peak_bytes": 43892736,
+      "peak_bytes": 70991872,
+      "user_us": 178801,
+      "system_us": 298741,
+      "cpu_us": 477542
+    },
+    "ram4": {
+      "before_peak_bytes": 44023808,
+      "peak_bytes": 77545472,
+      "user_us": 202290,
+      "system_us": 632534,
+      "cpu_us": 833803
+    },
+    "memory": {
+      "before_peak_bytes": 43859968,
+      "peak_bytes": 81707008,
+      "user_us": 361962,
+      "system_us": 322151,
+      "cpu_us": 685104
+    },
+    "fts5-ram": {
+      "before_peak_bytes": 43974656,
+      "peak_bytes": 62685184,
+      "user_us": 329446,
+      "system_us": 322045,
+      "cpu_us": 653518
+    }
+  },
+  "corpus_bytes": 13629699,
+  "articles": 442,
+  "vocabulary": 78864,
+  "question_vocabulary": 36812,
+  "query_pool": {
+    "absent": 3753,
+    "once": 6443,
+    "few": 13864,
+    "many": 12692,
+    "top": 60
+  },
+  "unique_per_file": {
+    "p50": 74,
+    "p95": 130,
+    "maximum": 311
+  },
+  "unicode_version": "16.0.0",
+  "postings": 1485134,
+  "input_sha256": "3527663986b8295af4f7fcdff1ba1ff3f72d07d61a20f487cb238a6ef92fd955"
+}

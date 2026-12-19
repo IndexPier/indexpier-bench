@@ -1,0 +1,138 @@
+{
+  "corpus": "synthetic",
+  "files": 100000,
+  "queries": 60,
+  "seed": 20261219,
+  "hits": [
+    20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
+    20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
+    20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
+    20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
+    20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20
+  ],
+  "python": "3.14.4",
+  "os": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+  "trials": [
+    {
+      "ram1": {
+        "before_peak_bytes": 57638912,
+        "peak_bytes": 158662656,
+        "user_us": 1283338,
+        "system_us": 2065172,
+        "cpu_us": 3348510
+      },
+      "ram4": {
+        "before_peak_bytes": 57606144,
+        "peak_bytes": 165593088,
+        "user_us": 1315944,
+        "system_us": 2713327,
+        "cpu_us": 4029271
+      },
+      "fts5-ram": {
+        "before_peak_bytes": 57655296,
+        "peak_bytes": 137052160,
+        "user_us": 2070462,
+        "system_us": 2217728,
+        "cpu_us": 4288190
+      },
+      "memory": {
+        "before_peak_bytes": 57606144,
+        "peak_bytes": 171360256,
+        "user_us": 2016574,
+        "system_us": 2172588,
+        "cpu_us": 4189162
+      }
+    },
+    {
+      "ram4": {
+        "before_peak_bytes": 57622528,
+        "peak_bytes": 164331520,
+        "user_us": 1323727,
+        "system_us": 2857339,
+        "cpu_us": 4181066
+      },
+      "fts5-ram": {
+        "before_peak_bytes": 57655296,
+        "peak_bytes": 137117696,
+        "user_us": 2053397,
+        "system_us": 2168237,
+        "cpu_us": 4221634
+      },
+      "memory": {
+        "before_peak_bytes": 57589760,
+        "peak_bytes": 171343872,
+        "user_us": 2013124,
+        "system_us": 2142441,
+        "cpu_us": 4155565
+      },
+      "ram1": {
+        "before_peak_bytes": 57556992,
+        "peak_bytes": 158466048,
+        "user_us": 1295116,
+        "system_us": 2041857,
+        "cpu_us": 3336973
+      }
+    },
+    {
+      "ram4": {
+        "before_peak_bytes": 57671680,
+        "peak_bytes": 164052992,
+        "user_us": 1322207,
+        "system_us": 2813865,
+        "cpu_us": 4136072
+      },
+      "fts5-ram": {
+        "before_peak_bytes": 57573376,
+        "peak_bytes": 136904704,
+        "user_us": 2049626,
+        "system_us": 2156559,
+        "cpu_us": 4206185
+      },
+      "memory": {
+        "before_peak_bytes": 57688064,
+        "peak_bytes": 171655168,
+        "user_us": 2005594,
+        "system_us": 2121249,
+        "cpu_us": 4126843
+      },
+      "ram1": {
+        "before_peak_bytes": 57737216,
+        "peak_bytes": 158859264,
+        "user_us": 1300855,
+        "system_us": 2033168,
+        "cpu_us": 3334023
+      }
+    }
+  ],
+  "median": {
+    "ram1": {
+      "before_peak_bytes": 57638912,
+      "peak_bytes": 158662656,
+      "user_us": 1295116,
+      "system_us": 2041857,
+      "cpu_us": 3336973
+    },
+    "ram4": {
+      "before_peak_bytes": 57622528,
+      "peak_bytes": 164331520,
+      "user_us": 1322207,
+      "system_us": 2813865,
+      "cpu_us": 4136072
+    },
+    "memory": {
+      "before_peak_bytes": 57606144,
+      "peak_bytes": 171360256,
+      "user_us": 2013124,
+      "system_us": 2142441,
+      "cpu_us": 4155565
+    },
+    "fts5-ram": {
+      "before_peak_bytes": 57655296,
+      "peak_bytes": 137052160,
+      "user_us": 2053397,
+      "system_us": 2168237,
+      "cpu_us": 4221634
+    }
+  },
+  "corpus_bytes": 240867553
+}

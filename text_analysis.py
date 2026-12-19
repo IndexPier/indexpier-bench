@@ -33,6 +33,7 @@ class Analyzer:
     document: Callable[[str], list[str]]
     question: Callable[[str], list[str]] | None = None
     boundary: re.Pattern = BREAK
+    runs: Callable[[str], list[str]] | None = None
 
     def query(self, text):
         return (self.question or self.document)(text)
@@ -50,22 +51,42 @@ def _legacy(text, *, method):
     return result
 
 
-def _script_terms(text, *, query, stem):
+def _script_runs(text, *, stem):
+    """Use 'w' for a word. Keep each CJK run intact until term generation."""
+    if text.isascii():
+        return ["w"+stem(word) for word in words(text)]
     result = []
     for word in words(text):
-        start = 0
-        for match in CJK.finditer(word):
-            if start < match.start():
-                result.append("w"+stem(word[start:match.start()]))
-            part = match.group()
-            # A single-character query can use the single-character postings.
-            # For longer queries use only pairs to avoid matching one common character.
+        if word.isascii():
+            result.append("w"+stem(word))
+        elif CJK.fullmatch(word):
+            result.append(word)
+        else:
+            start = 0
+            for match in CJK.finditer(word):
+                if start < match.start():
+                    result.append("w"+stem(word[start:match.start()]))
+                result.append(match.group())
+                start = match.end()
+            if start < len(word):
+                result.append("w"+stem(word[start:]))
+    return result
+
+
+def _script_terms(text, *, query, runs):
+    parts = runs(text)
+    if text.isascii():
+        return parts
+    result = []
+    for part in parts:
+        if part[0] == "w":
+            result.append(part)
+        else:
+            # For longer queries, use pairs by default. The evidence scorer
+            # can also use individual character postings at a reduced weight.
             if not query or len(part) == 1:
                 result.extend("u"+ch for ch in part)
             result.extend("b"+part[i:i+2] for i in range(len(part)-1))
-            start = match.end()
-        if start < len(word):
-            result.append("w"+stem(word[start:]))
     return result
 
 
@@ -83,14 +104,15 @@ def get_analyzer(method):
         except ImportError as exc:
             raise ImportError("multilingual requires snowballstemmer from requirements-research.txt") from exc
 
-        @lru_cache(maxsize=16384)
+        @lru_cache(maxsize=65536)
         def stem(word):
             if word.isascii() and word.isalpha():
                 return snowballstemmer.stemmer("english").stemWord(word)
             return word
 
-    return Analyzer(method, partial(_script_terms, query=False, stem=stem),
-                    partial(_script_terms, query=True, stem=stem), CJK_BREAK)
+    runs = partial(_script_runs, stem=stem)
+    return Analyzer(method, partial(_script_terms, query=False, runs=runs),
+                    partial(_script_terms, query=True, runs=runs), CJK_BREAK, runs)
 
 
 def features(text, method):

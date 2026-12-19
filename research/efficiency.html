@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>IndexPier Bench · Search experiments</title>
+<style>
+:root{--paper:#f6f6f1;--ink:#18332f;--muted:#536962;--line:#d8dfd8;--accent:#006d56;--ref:#596989;--soft:#e0f1e9;--warn:#984422}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1130px;margin:auto;padding:0 28px 36px}
+header,.line,.tabs,.controls,.barlabel,footer{display:flex;align-items:center;gap:14px}
+header,footer{padding:22px 0;border-bottom:1px solid var(--line);justify-content:space-between}
+.brand{font-size:18px;letter-spacing:-.6px;font-weight:700;gap:9px}
+svg{color:var(--accent)}
+.small,small,footer,label{font-size:13px;color:var(--muted)}
+small{display:block}
+input,select,button{font:inherit;color:var(--ink);background:#fff;border:1px solid #bacbc3;border-radius:7px;min-height:39px;padding:8px 11px}
+button,select{cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid #3e93a1;outline-offset:3px}
+button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+header button{font-size:13px;min-height:33px;padding:5px 12px}
+.tabs{margin:27px 0 19px;gap:6px}
+.tabs button{font-weight:600;font-size:14px;padding-inline:16px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,3.6vw,41px);letter-spacing:-1.3px;line-height:1.22;text-wrap:balance}
+h2{font-size:19px;letter-spacing:-.55px}
+h3{font-size:15px;letter-spacing:-.2px}
+.desc{color:var(--muted);margin:9px 0 21px;max-width:900px}
+.controls{align-items:flex-end;flex-wrap:wrap;margin:19px 0}
+label{display:grid;gap:5px;font-weight:550;flex:1;min-width:140px}
+select,input{font-size:14px;width:100%;font-weight:450;min-width:0}
+label.long{flex:1.55;min-width:200px}
+.box{border:1px solid var(--line);background:#fff;border-radius:13px;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:15px}
+.value{font-size:clamp(28px,3.2vw,39px);font-weight:680;letter-spacing:-1.6px;line-height:1.15;margin:10px 0 3px;color:var(--accent)}
+.warn{color:var(--warn)}
+.metric{margin-bottom:18px;min-height:20px;font-size:13px;color:var(--muted)}
+.barlabel{justify-content:space-between;gap:6px;font-size:13px;margin-top:11px}
+.barlabel b{white-space:nowrap;font-weight:600}
+.bar{height:8px;background:#eff2ee;border-radius:3px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ref);border-radius:3px}
+.bar.own i{background:var(--accent)}
+.cost{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:var(--soft);padding:18px 20px;border-radius:12px;margin-top:14px}
+.cost strong{font-size:24px;font-weight:650;letter-spacing:-.65px;display:block}
+.cost p{margin-top:5px}
+.info{margin-top:18px}
+.info p{margin:7px 0 0;font-size:14px;color:var(--muted)}
+.key{font-size:12px;letter-spacing:1.1px;font-weight:650;color:var(--accent);text-transform:uppercase}
+.rule{border-left:3px solid var(--accent);padding:2px 0 2px 14px}
+.rule p{margin-top:4px}
+.stack{display:grid;grid-template-columns:1fr 1fr;gap:12px 35px;margin-top:13px}
+.stack .barlabel{margin-top:2px}
+details{margin:17px 0;font-size:14px}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--muted);margin:7px 0}
+footer{margin-top:22px;border-top:1px solid var(--line);border-bottom:0}
+footer span:last-child{text-align:right}
+[hidden]{display:none!important}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.controls{display:grid;grid-template-columns:1fr 1fr}.box{padding:16px}.metric{margin-bottom:10px}label.long,label{min-width:0}.stack{grid-template-columns:1fr}.desc{font-size:14px}}
+@media(max-width:560px){main{padding-inline:16px}.cost{grid-template-columns:1fr}.brand{font-size:16px}header .small{display:none}.tabs{margin-top:20px}header{padding:15px 0}footer{font-size:11px}.tabs button{flex:1;padding:8px 3px}.controls{gap:11px}label.long,label:has(#lang){grid-column:1/-1}.barlabel{font-size:13px}.rule{font-size:14px}.small{font-size:12px}.controls select{font-size:13px}h1{letter-spacing:-1px}}
+@media(max-width:850px){.controls:has(#startRef) label:has(#corpus){grid-column:1/-1}}
+@media(max-width:560px){.controls:has(#reader) label,.controls:has(#startRef) label{grid-column:1/-1}}
+@media print{body{background:white}header button,.tabs,details{display:none}.box,.cost{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="line brand"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3">
+<path d="M2 8h26M6 3v16m9-16v13m9-13v16M2 24q4-4 8 0t9 0t9 0"/></svg>IndexPier Bench</div>
+<div class="line"><span class="small">Apple M4 &nbsp; / &nbsp; 2026.12.19</span><button id="locale">English</button></div>
+</header>
+<nav class="tabs"><button id="qa" aria-pressed="true"></button><button id="files" aria-pressed="false"></button><button id="startup" aria-pressed="false"></button></nav>
+<h1 id="title"></h1>
+<p class="desc" id="subtitle"></p>
+<div id="input" class="controls"></div>
+<section id="output" aria-live="polite"></section>
+<details><summary id="label"></summary><div id="method"></div></details>
+<footer><span>IndexPier · 2026.12.19</span><span id="foot"></span></footer>
+</main>
+<script id="measurements" type="application/json">{"prompts":{"en":{"files":2067,"n":10570,"methods":{"fp64":{"hits":9794,"tokens":5943654,"p95":94750,"elapsed":694164213,"build":356034042},"sqlite":{"hits":9794,"tokens":5943654,"p95":1990917,"elapsed":12395614510,"build":321008459},"tantivy":{"hits":9791,"tokens":6197611,"p95":60750,"elapsed":440997341,"build":354597958},"bm25s-numpy":{"hits":9801,"tokens":6161571,"p95":68500,"elapsed":548883723,"build":351183000},"bm25s":{"hits":9801,"tokens":6161540,"p95":38167,"elapsed":270823719,"build":347659792},"native":{"hits":9794,"tokens":5943654,"p95":24916,"elapsed":142093979,"build":356633750},"tantivy-7":{"hits":9783,"tokens":5062808,"p95":61083,"elapsed":442350581,"build":351789709},"bm25s-7":{"hits":9778,"tokens":5043632,"p95":38458,"elapsed":274208329,"build":347931875},"native-7":{"hits":9748,"tokens":4872270,"p95":25000,"elapsed":141690674,"build":357984083},"evidence-7":{"hits":9844,"tokens":4375203,"p95":33250,"elapsed":214821444,"build":401259000}},"changes":{"fp64":[168,118],"sqlite":[168,118],"tantivy":[177,124],"bm25s-numpy":[171,128],"bm25s":[171,128],"native":[168,118],"tantivy-7":[150,89],"bm25s-7":[154,88],"native-7":[167,71]}},"ko":{"files":10645,"n":18573,"methods":{"fp64":{"hits":17730,"tokens":15705462,"p95":257041,"elapsed":3041174750,"build":2208945542},"sqlite":{"hits":17730,"tokens":15705462,"p95":8494667,"elapsed":77097796079,"build":1933363458},"tantivy":{"hits":17739,"tokens":15842828,"p95":150833,"elapsed":1637193875,"build":1359624042},"bm25s-numpy":{"hits":17738,"tokens":15822058,"p95":173625,"elapsed":2280467765,"build":2384709375},"bm25s":{"hits":17738,"tokens":15822058,"p95":59000,"elapsed":760007637,"build":2398427625},"native":{"hits":17730,"tokens":15705462,"p95":32625,"elapsed":392948749,"build":2227736208},"tantivy-7":{"hits":17724,"tokens":13306452,"p95":151208,"elapsed":1649898619,"build":1340414583},"bm25s-7":{"hits":17715,"tokens":13299149,"p95":59500,"elapsed":769034540,"build":2404478125},"native-7":{"hits":17697,"tokens":13234261,"p95":32750,"elapsed":394102116,"build":2229239791},"evidence-7":{"hits":17838,"tokens":12952719,"p95":34542,"elapsed":415235022,"build":2287295125}},"changes":{"fp64":[187,79],"sqlite":[187,79],"tantivy":[179,80],"bm25s-numpy":[179,79],"bm25s":[179,79],"native":[187,79],"tantivy-7":[170,56],"bm25s-7":[180,57],"native-7":[193,52]}},"zh":{"files":240,"n":1190,"methods":{"fp64":{"hits":1172,"tokens":420222,"p95":54292,"elapsed":44227417,"build":52903334},"sqlite":{"hits":1172,"tokens":420222,"p95":154208,"elapsed":106858537,"build":26671709},"tantivy":{"hits":1172,"tokens":423300,"p95":36750,"elapsed":29988487,"build":83284875},"bm25s-numpy":{"hits":1172,"tokens":423390,"p95":42625,"elapsed":38647013,"build":36963000},"bm25s":{"hits":1172,"tokens":423390,"p95":21625,"elapsed":21207639,"build":36725833},"native":{"hits":1172,"tokens":420222,"p95":9125,"elapsed":7923626,"build":54737584},"tantivy-7":{"hits":1171,"tokens":382966,"p95":36500,"elapsed":30304506,"build":77751333},"bm25s-7":{"hits":1171,"tokens":381346,"p95":21875,"elapsed":21484834,"build":36733166},"native-7":{"hits":1171,"tokens":381346,"p95":9167,"elapsed":7885749,"build":54262625},"evidence-7":{"hits":1172,"tokens":383853,"p95":12625,"elapsed":10942627,"build":56575208}},"changes":{"fp64":[1,1],"sqlite":[1,1],"tantivy":[1,1],"bm25s-numpy":[1,1],"bm25s":[1,1],"native":[1,1],"tantivy-7":[1,0],"bm25s-7":[1,0],"native-7":[1,0]}},"ja":{"files":1431,"n":3939,"methods":{"fp64":{"hits":3754,"tokens":3290580,"p95":144875,"elapsed":352509939,"build":283468833},"sqlite":{"hits":3754,"tokens":3290580,"p95":1952583,"elapsed":3969906064,"build":194597833},"tantivy":{"hits":3755,"tokens":3370361,"p95":88292,"elapsed":215623033,"build":167740083},"bm25s-numpy":{"hits":3753,"tokens":3359536,"p95":94458,"elapsed":256150962,"build":269697833},"bm25s":{"hits":3753,"tokens":3359536,"p95":39583,"elapsed":112397055,"build":268177917},"native":{"hits":3754,"tokens":3290580,"p95":22125,"elapsed":55697868,"build":286459958},"tantivy-7":{"hits":3748,"tokens":2821465,"p95":88083,"elapsed":217029620,"build":166504167},"bm25s-7":{"hits":3747,"tokens":2814444,"p95":39958,"elapsed":114105451,"build":265854292},"native-7":{"hits":3747,"tokens":2770604,"p95":22042,"elapsed":55789339,"build":289660292},"evidence-7":{"hits":3786,"tokens":2808303,"p95":35916,"elapsed":88860137,"build":320944750}},"changes":{"fp64":[49,17],"sqlite":[49,17],"tantivy":[51,20],"bm25s-numpy":[50,17],"bm25s":[50,17],"native":[49,17],"tantivy-7":[41,3],"bm25s-7":[41,2],"native-7":[42,3]}},"es":{"files":634,"n":1910,"methods":{"fp64":{"hits":1598,"tokens":1565625,"p95":68625,"elapsed":87944615,"build":237731958},"sqlite":{"hits":1598,"tokens":1565625,"p95":908917,"elapsed":894457055,"build":218206334},"tantivy":{"hits":1596,"tokens":1634949,"p95":49792,"elapsed":60116118,"build":254598833},"bm25s-numpy":{"hits":1601,"tokens":1617727,"p95":57541,"elapsed":78338990,"build":229087625},"bm25s":{"hits":1601,"tokens":1617727,"p95":39083,"elapsed":47454021,"build":227469542},"native":{"hits":1598,"tokens":1565625,"p95":26708,"elapsed":25397396,"build":240022083},"tantivy-7":{"hits":1572,"tokens":1377566,"p95":50250,"elapsed":60445292,"build":256599625},"bm25s-7":{"hits":1574,"tokens":1370658,"p95":39417,"elapsed":47729394,"build":227653792},"native-7":{"hits":1572,"tokens":1318603,"p95":26375,"elapsed":25294042,"build":240334958},"evidence-7":{"hits":1571,"tokens":1294043,"p95":32500,"elapsed":34313451,"build":265778583}},"changes":{"fp64":[12,39],"sqlite":[12,39],"tantivy":[11,36],"bm25s-numpy":[12,42],"bm25s":[12,42],"native":[12,39],"tantivy-7":[24,25],"bm25s-7":[23,26],"native-7":[22,23]}}},"files":{"synthetic":{"files":100000,"n":60,"paths":1200,"methods":{"rg":{"total_ns":177782069128,"with_setup_ns":177782069128,"p50_ns":2968372125,"p95_ns":3100977375},"rg-batch":{"total_ns":3198149250,"with_setup_ns":3198149250},"ram-scan":{"total_ns":7173065128,"with_setup_ns":9591886544,"p50_ns":115943583,"p95_ns":132316875,"build_ns":2418818875,"open_ns":2834},"fts5":{"total_ns":832080,"with_setup_ns":3989539748,"p50_ns":11958,"p95_ns":14125,"build_ns":3988643833,"open_ns":101958},"fts5-mmap":{"total_ns":592086,"with_setup_ns":4105428046,"p50_ns":7958,"p95_ns":10333,"build_ns":4104609041,"open_ns":139750},"packed":{"total_ns":523668,"with_setup_ns":4330628209,"p50_ns":7667,"p95_ns":10500,"build_ns":4325222791,"open_ns":4199417},"resident-ids":{"total_ns":110962,"with_setup_ns":4550164332,"p50_ns":1917,"p95_ns":2333,"build_ns":4378199375,"open_ns":171861792},"resident":{"total_ns":23879,"with_setup_ns":4264727212,"p50_ns":334,"p95_ns":542,"build_ns":4104698167,"open_ns":161333000},"once":{"total_ns":2278302378,"with_setup_ns":8270172753,"p50_ns":37228333,"p95_ns":41623875,"build_ns":5991338084,"open_ns":0},"pipe":{"total_ns":591538,"with_setup_ns":6160077371,"p50_ns":8917,"p95_ns":14167,"build_ns":5978863583,"open_ns":179465666},"pipe-ids":{"total_ns":483337,"with_setup_ns":6099396087,"p50_ns":7833,"p95_ns":11750,"build_ns":5960460000,"open_ns":137965291},"memory":{"total_ns":29169,"with_setup_ns":5792097627,"p50_ns":417,"p95_ns":625,"build_ns":5792067417,"open_ns":833},"rg1-batch":{"total_ns":10412662334,"with_setup_ns":10412662334}}},"korquad":{"files":9681,"n":60,"paths":16303,"methods":{"rg":{"total_ns":5569489328,"with_setup_ns":5569489328,"p50_ns":89097458,"p95_ns":94354583},"rg-batch":{"total_ns":137831875,"with_setup_ns":137831875},"ram-scan":{"total_ns":384800295,"with_setup_ns":579906920,"p50_ns":6441417,"p95_ns":8620333,"build_ns":194251292,"open_ns":2458},"fts5":{"total_ns":3105709,"with_setup_ns":583291293,"p50_ns":9500,"p95_ns":221417,"build_ns":580139708,"open_ns":93875},"fts5-mmap":{"total_ns":2867832,"with_setup_ns":582685420,"p50_ns":5666,"p95_ns":217709,"build_ns":579696250,"open_ns":112333},"packed":{"total_ns":2514417,"with_setup_ns":812337000,"p50_ns":9833,"p95_ns":201583,"build_ns":805427125,"open_ns":4202792},"resident-ids":{"total_ns":349625,"with_setup_ns":1134964246,"p50_ns":958,"p95_ns":25000,"build_ns":794714417,"open_ns":340608042},"resident":{"total_ns":71920,"with_setup_ns":1149953622,"p50_ns":583,"p95_ns":2833,"build_ns":817967917,"open_ns":336322125},"once":{"total_ns":2107968874,"with_setup_ns":2885656539,"p50_ns":34574917,"p95_ns":38726792,"build_ns":785864167,"open_ns":0},"pipe":{"total_ns":1206377,"with_setup_ns":1161092792,"p50_ns":10583,"p95_ns":56791,"build_ns":783234583,"open_ns":378118667},"pipe-ids":{"total_ns":614001,"with_setup_ns":1114400125,"p50_ns":9208,"p95_ns":18125,"build_ns":775753125,"open_ns":338035917},"memory":{"total_ns":83872,"with_setup_ns":417296993,"p50_ns":625,"p95_ns":5292,"build_ns":417210792,"open_ns":1667},"rg1-batch":{"total_ns":292204792,"with_setup_ns":292204792}}},"squad":{"files":18896,"n":60,"paths":72463,"methods":{"rg":{"total_ns":15555228871,"with_setup_ns":15555228871,"p50_ns":253890375,"p95_ns":268319000},"rg-batch":{"total_ns":508084500,"with_setup_ns":508084500},"ram-scan":{"total_ns":637099500,"with_setup_ns":1013473583,"p50_ns":10375875,"p95_ns":12618042,"build_ns":376372250,"open_ns":2791},"fts5":{"total_ns":11608421,"with_setup_ns":670782085,"p50_ns":10542,"p95_ns":1260292,"build_ns":659490166,"open_ns":93042},"fts5-mmap":{"total_ns":11206289,"with_setup_ns":663636003,"p50_ns":7292,"p95_ns":1229333,"build_ns":652348459,"open_ns":112000},"packed":{"total_ns":9445580,"with_setup_ns":827268745,"p50_ns":9250,"p95_ns":1015084,"build_ns":814086583,"open_ns":3559167},"resident-ids":{"total_ns":1005879,"with_setup_ns":1013955962,"p50_ns":916,"p95_ns":88959,"build_ns":796912917,"open_ns":216037166},"resident":{"total_ns":161625,"with_setup_ns":1030321583,"p50_ns":500,"p95_ns":9459,"build_ns":807926583,"open_ns":220152125},"once":{"total_ns":2156669749,"with_setup_ns":2886485913,"p50_ns":35196833,"p95_ns":39968875,"build_ns":718557750,"open_ns":0},"pipe":{"total_ns":2951287,"with_setup_ns":1031793041,"p50_ns":10958,"p95_ns":214750,"build_ns":785641458,"open_ns":243164750},"pipe-ids":{"total_ns":802000,"with_setup_ns":1016167791,"p50_ns":9917,"p95_ns":28125,"build_ns":790509291,"open_ns":223355417},"memory":{"total_ns":189881,"with_setup_ns":639839289,"p50_ns":583,"p95_ns":9208,"build_ns":639648750,"open_ns":959},"rg1-batch":{"total_ns":610076667,"with_setup_ns":610076667}}},"korquad300":{"files":9681,"n":300,"paths":86005,"methods":{"rg":{"total_ns":27113351335,"with_setup_ns":27113351335,"p50_ns":89017834,"p95_ns":95063125},"rg-batch":{"total_ns":300774750,"with_setup_ns":300774750},"fts5-mmap":{"total_ns":14662963,"with_setup_ns":603116421,"p50_ns":5333,"p95_ns":250708,"build_ns":586100584,"open_ns":118084},"resident":{"total_ns":297252,"with_setup_ns":1090851328,"p50_ns":541,"p95_ns":2833,"build_ns":732980292,"open_ns":357574792},"pipe-ids":{"total_ns":2771040,"with_setup_ns":1134505629,"p50_ns":8292,"p95_ns":13250,"build_ns":789302792,"open_ns":350671583}}},"squad300":{"files":18896,"n":300,"paths":358711,"methods":{"rg":{"total_ns":87958872882,"with_setup_ns":87958872882,"p50_ns":287581292,"p95_ns":337102833},"rg-batch":{"total_ns":702426375,"with_setup_ns":702426375},"fts5-mmap":{"total_ns":59071876,"with_setup_ns":773664369,"p50_ns":6125,"p95_ns":1258583,"build_ns":690231583,"open_ns":130459},"resident":{"total_ns":924633,"with_setup_ns":1088002924,"p50_ns":541,"p95_ns":13083,"build_ns":845142208,"open_ns":241936083},"pipe-ids":{"total_ns":3344465,"with_setup_ns":1057016244,"p50_ns":8125,"p95_ns":24500,"build_ns":809440458,"open_ns":248468291}}}},"startup":{"synthetic":{"files":100000,"n":60,"paths":1200,"methods":{"ram1":{"total_ns":52746,"with_setup_ns":4292964588,"p50_ns":708,"p95_ns":1750,"build_ns":4292895125,"open_ns":3625,"low":2607219496,"high":5495773045},"ram4":{"total_ns":62749,"with_setup_ns":2014152999,"p50_ns":958,"p95_ns":1375,"build_ns":2014085334,"open_ns":3708,"low":1239963836,"high":3400646166},"memory":{"total_ns":27956,"with_setup_ns":5349449251,"p50_ns":417,"p95_ns":583,"build_ns":5349420042,"open_ns":1333,"low":3416605664,"high":5963943333},"fts5-ram":{"total_ns":680002,"with_setup_ns":5465111254,"p50_ns":10417,"p95_ns":11958,"build_ns":5464421500,"open_ns":5125,"low":3504191669,"high":6080957918},"rg-batch":{"total_ns":2080721083,"with_setup_ns":2080721083,"low":1699078917,"high":2916175042}}},"korquad":{"files":9681,"n":60,"paths":16303,"methods":{"ram1":{"total_ns":106703,"with_setup_ns":219249047,"p50_ns":542,"p95_ns":6459,"build_ns":219128459,"open_ns":2708,"low":215535038,"high":220252703},"ram4":{"total_ns":105873,"with_setup_ns":129673373,"p50_ns":833,"p95_ns":5083,"build_ns":129563875,"open_ns":2875,"low":94027912,"high":131134746},"memory":{"total_ns":74211,"with_setup_ns":421107377,"p50_ns":542,"p95_ns":3375,"build_ns":421026667,"open_ns":1500,"low":417493334,"high":431786537},"fts5-ram":{"total_ns":3208249,"with_setup_ns":511221957,"p50_ns":11792,"p95_ns":221875,"build_ns":508023167,"open_ns":4625,"low":508752919,"high":518057625},"rg-batch":{"total_ns":302513167,"with_setup_ns":302513167,"low":295582042,"high":309790584}}},"squad":{"files":18896,"n":60,"paths":72463,"methods":{"ram1":{"total_ns":264002,"with_setup_ns":357177753,"p50_ns":542,"p95_ns":16584,"build_ns":356897541,"open_ns":2791,"low":350067336,"high":362479041},"ram4":{"total_ns":277544,"with_setup_ns":237457122,"p50_ns":833,"p95_ns":18583,"build_ns":237190750,"open_ns":2459,"low":163762499,"high":292398127},"memory":{"total_ns":191505,"with_setup_ns":639917541,"p50_ns":541,"p95_ns":9958,"build_ns":639722291,"open_ns":1167,"low":633824499,"high":642978663},"fts5-ram":{"total_ns":11959211,"with_setup_ns":608322582,"p50_ns":13209,"p95_ns":1272709,"build_ns":596423375,"open_ns":6292,"low":603463503,"high":615707081},"rg-batch":{"total_ns":597384792,"with_setup_ns":597384792,"low":591586291,"high":601656709}}},"korquad300":{"files":9681,"n":300,"paths":86005,"methods":{"ram1":{"total_ns":393160,"with_setup_ns":219668870,"p50_ns":459,"p95_ns":4167,"build_ns":219281542,"open_ns":3125,"low":218572431,"high":234651582},"ram4":{"total_ns":456253,"with_setup_ns":132125832,"p50_ns":750,"p95_ns":4458,"build_ns":131668041,"open_ns":2542,"low":95841413,"high":133980573},"memory":{"total_ns":327083,"with_setup_ns":425739460,"p50_ns":583,"p95_ns":3042,"build_ns":425405500,"open_ns":1708,"low":418546501,"high":433901375},"fts5-ram":{"total_ns":16091086,"with_setup_ns":531250788,"p50_ns":11875,"p95_ns":248292,"build_ns":515176541,"open_ns":4750,"low":524927919,"high":540941046},"rg-batch":{"total_ns":299468000,"with_setup_ns":299468000,"low":298478083,"high":304924125}}},"squad300":{"files":18896,"n":300,"paths":358711,"methods":{"ram1":{"total_ns":1093912,"with_setup_ns":354762338,"p50_ns":584,"p95_ns":14625,"build_ns":353678250,"open_ns":2625,"low":353970752,"high":365871003},"ram4":{"total_ns":1124665,"with_setup_ns":236736178,"p50_ns":750,"p95_ns":14500,"build_ns":235612458,"open_ns":3000,"low":164711293,"high":238508510},"memory":{"total_ns":878250,"with_setup_ns":639001834,"p50_ns":583,"p95_ns":12750,"build_ns":638122292,"open_ns":1375,"low":636129125,"high":655369251},"fts5-ram":{"total_ns":56953783,"with_setup_ns":659615221,"p50_ns":11250,"p95_ns":1211958,"build_ns":603103250,"open_ns":6584,"low":650597791,"high":664654075},"rg-batch":{"total_ns":688066000,"with_setup_ns":688066000,"low":687851709,"high":689843375}}}},"usage":{"synthetic":{"ram1":{"peak":158662656,"cpu":3336973},"ram4":{"peak":164331520,"cpu":4136072},"memory":{"peak":171360256,"cpu":4155565},"fts5-ram":{"peak":137052160,"cpu":4221634}},"korquad":{"ram1":{"peak":73629696,"cpu":296120},"ram4":{"peak":81707008,"cpu":470297},"memory":{"peak":107626496,"cpu":447162},"fts5-ram":{"peak":50970624,"cpu":526680}},"squad":{"ram1":{"peak":70991872,"cpu":477542},"ram4":{"peak":77545472,"cpu":833803},"memory":{"peak":81707008,"cpu":685104},"fts5-ram":{"peak":62685184,"cpu":653518}}}}</script>
+<script>
+"use strict"
+const $ = id => document.getElementById(id)
+const data = JSON.parse($("measurements").textContent)
+let en = false, mode = "qa"
+const saved = {lang:"all",ref:"bm25s-7",price:"0.15",count:"10000",corpus:"synthetic",setup:"total_ns",reader:"pipe-ids",other:"rg",startReader:"ram4",startRef:"fts5-ram"}
+const t = (ko,eng) => en ? eng : ko
+const fmt = (v,d=0) => v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})
+const ms = n => n>=1e9 ? fmt(n/1e9,2)+" s" : n>=1e6 ? fmt(n/1e6,2)+" ms" : fmt(n/1e3,2)+" µs"
+const money = n => "$"+fmt(n,n === 0 ? 2 : n<0.01 ? 5 : 3)
+const signed = (v,d=0) => (v>0?"+":v<0?"−":"")+fmt(Math.abs(v),d)
+const ratio = (a,b) => a<b ? "1/"+fmt(b/a,b/a>=1000?0:2)+"×" : fmt(a/b,a/b>=1000?0:2)+"×"
+const names = {"bm25s":"BM25S · Numba", "bm25s-numpy":"BM25S · NumPy","tantivy":"Tantivy","sqlite":"SQLite FTS5","fp64":"IndexPier FP64","native":"IndexPier FP32","evidence-7":"IndexPier · Evidence", "rg":"ripgrep","rg-batch":"ripgrep · batch","memory":"IndexPier · RAM only","rg1-batch":"ripgrep · 1 thread · batch","ram-scan":"RAM scan","packed":"IndexPier · Packed", "resident-ids":"IndexPier · IDs","fts5":"SQLite FTS5","fts5-mmap":"FTS5 · mmap","resident":"IndexPier · Snapshot","pipe":"IndexPier · Pipe","pipe-ids":"IndexPier · ID pipe","once":"IndexPier · CLI"}
+Object.assign(names,{"ram4":"IndexPier · 4 threads","ram1":"IndexPier · 1 thread","fts5-ram":"FTS5 · RAM"})
+const title = k => names[k] || names[k.replace(/-7$/,"")]
+function select(id,label,options,wide=false) {
+  return `<label class="${wide?"long":""}">${label}<select id="${id}">${Object.entries(options).map(([k,v])=>`<option value="${k}" ${saved[id]===k?"selected":""}>${v}</option>`).join("")}</select></label>`
+}
+function input(id,label,step) {
+  return `<label>${label}<input id="${id}" type="number" step="${step}" min="${id==="count"?"1":"0"}"></label>`
+}
+function bar(name,value,width,own) {
+  return `<div class="barlabel"><span>${name}</span><b>${value}</b></div><div class="bar ${own?"own":""}"><i style="width:${width}%"></i></div>`
+}
+function card(label,value,note,ref,ours,a,b,show,loss) {
+  const scale=100/Math.max(a,b,1)
+  return `<div class="box"><h3>${label}</h3><div class="value ${loss?"warn":""}">${value}</div><div class="metric">${note}</div>${bar(ref,show(a),a*scale,false)}${bar(ours,show(b),b*scale,true)}</div>`
+}
+function info(header,...lines){
+ return `<div class="info rule"><h2>${header}</h2>${lines.map(s=>"<p>"+s+"</p>").join("")}</div>`
+}
+function collect(lang){
+ const rows=(lang==="all"?["en","ko","zh","ja"]:[lang]).map(l=>data.prompts[l])
+ const sum=fn=>rows.reduce((v,r)=>v+fn(r),0)
+ const metric=k=>({tokens:sum(r=>r.methods[k].tokens),hits:sum(r=>r.methods[k].hits),
+  time:sum(r=>lang==="all"?r.methods[k].elapsed:r.methods[k].p95),build:sum(r=>r.methods[k].build)})
+ return {n:sum(r=>r.n),files:sum(r=>r.files),gain:sum(r=>r.changes[saved.ref][0]),loss:sum(r=>r.changes[saved.ref][1]),
+    ref:metric(saved.ref),ours:metric("evidence-7")}
+}
+function renderQuestions(){
+  const lang=saved.lang
+  const match=saved.ref.endsWith("-7")
+  const {n,files,gain,loss,ref:a,ours:b}=collect(lang)
+  const r=title(saved.ref), o="IndexPier"
+  const price=Number(saved.price), count=Number(saved.count)
+ const cost=x=>x.tokens/n*(count/1e6)*price
+ const valid=price>=0&&saved.price!==""&&Number.isSafeInteger(count)&&count>0&&Number.isFinite(cost(a))&&Number.isFinite(cost(b))
+ const usd=x=>valid?money(cost(x)):"—"
+  const change=100*(b.tokens/a.tokens-1)
+  const speed=lang==="all"?t("합산 검색 시간","Total search time"):t("검색 시간 P95","Search time P95")
+  const label=match?t("두 검색기 모두 같은 문단 선택 규칙","Both rankers use the same selection rule"):t("비교 대상은 기존 문단 선택 규칙을 사용","The reference uses the earlier selection rule")
+  const langNote=lang==="es"?t("스페인어는 설정을 고정한 뒤 처음 평가했어요. 네 언어 합계에서 제외했어요.","We first tested Spanish after we fixed the settings. The four-language total excludes this test."):""
+  $("subtitle").textContent=t(`질문 ${fmt(n)}개 · 문단 ${fmt(files)}개. ${langNote}`,`${fmt(n)} questions · ${fmt(files)} passages. ${langNote}`)
+  $("output").innerHTML=`
+  <div class="small">${label}</div>
+  <div class="grid">
+    ${card(speed,ratio(a.time,b.time),t("비교 시간 ÷ IndexPier 시간","Reference time ÷ IndexPier time"),r,o,a.time,b.time,ms,b.time>a.time)}
+    ${card(t("질문당 입력 토큰","Input tokens per question"),signed(change,2)+"%",t("지시문, 질문, 출처, 원문 포함","Includes the question, instructions and sources"),r,o,a.tokens/n,b.tokens/n,v=>fmt(v,2),change>0)}
+    ${card(t("정답 근거를 남긴 질문","Questions with answer evidence"),signed(b.hits-a.hits),t(`새로 찾은 질문 ${fmt(gain)}개 · 놓친 질문 ${fmt(loss)}개`,`${fmt(gain)} gains · ${fmt(loss)} losses`),r,o,a.hits,b.hits,v=>fmt(v)+" · "+fmt(100*v/n,2)+"%",b.hits<a.hits)}
+  </div>
+  <div class="cost">
+    <div><h3>${t("예상 입력 비용","Estimated input cost")}</h3><strong>${usd(a)} → ${usd(b)}</strong>
+    <p>${valid?t(`${fmt(count)}개 질문을 같은 비율로 처리할 때의 추정치예요.`,`The estimate uses the same mix for ${fmt(count)} questions.`):t("양의 정수와 0 이상의 단가를 입력하세요.","Use a positive question count and a nonnegative rate.")}</p></div>
+    <div><h3>${t("색인 준비 시간","Index setup")}</h3><strong>${ms(a.build)} → ${ms(b.build)}</strong>
+    <p>${t("검색 시간과 별도로 측정했어요. BM25S는 파일 저장도 포함해요.","We timed setup separately. The BM25S time includes the file export.")}</p></div>
+  </div>` + info(t("숫자를 읽는 법","How to read the results"),
+    lang==="all"?t("각 언어에서 전체 질문을 처리한 시간의 중앙값을 더했어요. 언어 하나를 선택하면 느린 쪽 5%의 경계인 P95가 나와요.","We add the median total times for the four datasets. Select one language to see the 95th percentile (P95)."):
+    t("P95는 질문 100개 중 약 95개가 이 시간 안에 처리됐다는 뜻이에요. 세 차례 측정한 P95의 중앙값을 표시해요.","About 95% of queries finished within the P95 time. The chart shows the median P95 from three runs."),
+    t("원래 문단에 표시된 정답 구간이 온전히 남으면 1건으로 셌어요. 모델을 호출하거나 생성 답변의 정확도를 측정하지 않았어요.","We count a hit when the prompt contains a complete annotated span from the source passage. We did not call a model or test generated answers."))
+  $("method").innerHTML="<p>"+t("IndexPier는 점수를 미리 계산해 두고, 함께 나온 단어와 문자 정보를 사용해 문단을 정렬해요. 같은 규칙을 선택하면 두 검색기 모두 상위 7개 중 1위 점수의 60%와 7위의 20%를 더한 기준 이상을 남겨요. 결과가 7개 미만이면 7위 점수는 0이에요. 기존 규칙은 상위 5개 중 1위의 60% 이상을 남겨요.","IndexPier uses stored term scores, adjacent words and character matches. With the same rule, both systems keep up to seven passages. The cutoff is 60% of the first score plus 20% of the seventh. If fewer than seven results exist, the last term is zero. The earlier rule keeps up to five passages with at least 60% of the first score.")+"</p><p>"+t("측정 범위는 검색어 분석부터 프롬프트 조립까지예요. 토큰은 완성된 프롬프트를 o200k_base로 따로 세었어요. 가격은 예시로 정했으며 출력 토큰과 캐시 할인은 제외했어요.","Time includes query analysis, ranking and prompt assembly. We count complete prompts separately with o200k_base. The price is an example. It excludes output tokens and cache discounts.")+"</p>"
+}
+function renderFiles(){
+ const d=data.files[saved.corpus], ours=saved.reader,ref=saved.other
+ const withSetup=saved.setup==="with_setup_ns"
+ const elapsed=k=>d.methods[k][saved.setup]
+ const a=elapsed(ref),b=elapsed(ours)
+ const keys=Object.keys(d.methods).sort((x,y)=>elapsed(x)-elapsed(y))
+ const largest=elapsed(keys.at(-1))
+ const scale=x=>100*Math.log10(1+x)/Math.log10(1+largest)
+ const paths=t(`${fmt(d.files)}개 파일 · 검색어 ${d.n}개 · 일치한 경로 합계 ${fmt(d.paths)}개`,`${fmt(d.files)} files · ${d.n} terms · ${fmt(d.paths)} matching paths`)
+ $("subtitle").textContent=paths
+ const note=withSetup?t("색인을 만들고 여는 시간을 합쳤어요.","Includes index construction and opening."):t("준비 시간을 제외했어요. CLI는 질의할 때마다 색인을 열어요.","Excludes setup. CLI reopens its index for each term.")
+ const caveat=ref==="rg"?t("ripgrep은 검색어마다 새 프로세스로 파일 전체를 훑어요. 색인을 쓰는 SQLite와도 비교해 보세요.","ripgrep starts a new process and scans the files for each term. Select SQLite to compare two indexes."):""
+ const totals=t("전체 검색어를 처리한 시간","Time for all search terms")
+ const prod=t("같은 경로를 반환하는 방식별 시간","Time for each method to return the same paths")
+ const chart=keys.map(k=>bar(title(k),ms(elapsed(k)),scale(elapsed(k)),k===ours)).join("")
+ $("output").innerHTML=`
+ <div class="box">
+ <div class="key">${totals}</div>
+ <div class="value ${a<b?"warn":""}">${ratio(a,b)}</div>
+ <p>${title(ref)} · ${ms(a)} → ${title(ours)} · ${ms(b)}</p>
+ <p class="small">${note} ${t("배수는 비교 시간 ÷ IndexPier 시간이에요.","The ratio is reference time divided by IndexPier time.")}</p>
+ <p class="small">${caveat}</p>
+ <div class="info"><h2>${prod}</h2><small>${t("시간 차이가 커서 막대는 로그 눈금으로 표시했어요. 짧을수록 빨라요.","Bars use a logarithmic scale. Shorter bars indicate less time.")}</small>
+ <div class="stack">${chart}</div></div></div>
+ <div class="cost">
+ <div><h3>${t("준비 포함","With setup")}</h3><strong>${ms(d.methods[ref].with_setup_ns)} → ${ms(d.methods[ours].with_setup_ns)}</strong><p>${title(ref)} → ${title(ours)}</p></div>
+ <div><h3>${t("일괄 검색","Batch search")}</h3><strong>${ms(d.methods["rg-batch"].total_ns)}</strong><p>${t("ripgrep이 모든 검색어를 받아 한 번만 훑은 시간이에요.","ripgrep scans the files once for all terms.")}</p></div>
+ </div>`+info(t("비교 범위","Scope"),
+ t("정규화한 파일에서 한 단어가 들어 있는 경로를 모두 찾았어요. 문단의 관련도나 AI 답변 속도는 이 시험에 포함되지 않아요.","The test returns all paths with an exact word match in normalized files. It does not measure passage ranking or model time."),
+ t("Snapshot은 저장한 색인을 메모리에 열고, RAM only는 파일에서 바로 색인을 만들어요. 둘 다 프로그램 안에서 경로 목록을 반환해요. Pipe는 별도 프로세스를 유지하며 경로를 돌려줘요. ID pipe는 파일 번호를 보내고 클라이언트가 경로를 복원해요. 두 방식 모두 경로 목록을 완성할 때까지 측정해요. CLI는 저장된 색인을 검색어마다 새 프로세스로 열어요.","Snapshot loads the saved index into memory. RAM only builds it in memory. Both return an in-process list. Pipe returns paths from a separate resident process. ID pipe returns file IDs. We include the time to map the IDs to paths on the client. CLI opens the saved index in a new process for each term."))
+ const runs=d.n===300?t("검색어 300개 중 60개는 짧은 실험과 같아요. 다섯 방식을 매 회차 함께 비교했어요.","These 300 terms include the 60 terms in the shorter test. Each trial includes all five methods."):
+   t("기본 비교와 별도 프로세스 비교는 같은 자료로 세 번씩 따로 실행했어요.","The standard methods and the process controls used separate sets of three trials on the same data.")
+ $("method").innerHTML="<p>"+runs+" "+t("각 회차의 합계로 중앙값을 구했어요. 공통 데이터 준비와 정답 대조 시간은 제외했어요. ripgrep은 매번 실행하는 방식과 검색어를 모아 한 번에 실행하는 방식을 모두 측정했어요.","Each time is the median of the trial totals. We exclude common data preparation and verification. We test ripgrep with one process per term and with all terms in one batch.")+"</p><p>"+t("배수가 커도 다른 색인과 같은 차이가 난다는 의미는 아니에요. 자료가 바뀌면 색인을 다시 만들어야 해요. 메모리 비용은 연구 기록에서 확인할 수 있어요.","A large ratio against a scan does not apply to other indexes. Rebuild the index when the files change. The research note reports memory costs.")+"</p>"
+}
+function renderStartup(){
+ const d=data.startup[saved.corpus], ours=saved.startReader, ref=saved.startRef
+ const times=d.methods, a=times[ref].with_setup_ns, b=times[ours].with_setup_ns
+ const keys=Object.keys(times).sort((x,y)=>times[x].with_setup_ns-times[y].with_setup_ns)
+ const scale=100/times[keys.at(-1)].with_setup_ns
+ const chart=keys.map(k=>bar(title(k),ms(times[k].with_setup_ns),times[k].with_setup_ns*scale,k===ours)).join("")
+ const range=k=>ms(times[k].low)+" – "+ms(times[k].high)
+ const usage=data.usage[saved.corpus]
+ const resourceNote=usage?info(t("CPU 사용 시간과 최대 메모리","CPU time and peak memory"),
+   t("별도 실험에서 방식마다 새 프로세스를 세 번 실행했어요. CPU 시간은 모든 스레드를 합쳤고, 메모리는 프로세스 전체의 최대 상주 메모리예요. 여러 프로세스를 쓰는 ripgrep은 제외했어요.","A separate test used three fresh processes per method. CPU time sums all threads. Peak resident memory covers the entire process. This check excludes the ripgrep subprocess."),
+   ...["ram4","ram1","memory","fts5-ram"].map(k=>`${title(k)} · ${ms(usage[k].cpu*1000)} · ${fmt(usage[k].peak/1048576,1)} MiB`)):""
+ $("subtitle").textContent=t(`${fmt(d.files)}개 파일 · 검색어 ${d.n}개 · 일치한 경로 합계 ${fmt(d.paths)}개`,`${fmt(d.files)} files · ${d.n} terms · ${fmt(d.paths)} matching paths`)
+ $("output").innerHTML=`
+ <div class="box">
+ <div class="key">${t("메모리 색인 준비와 전체 검색 시간","Time to build the RAM index and run all searches")}</div>
+ <div class="value ${a<b?"warn":""}">${ratio(a,b)}</div>
+ <p>${title(ref)} · ${ms(a)} → ${title(ours)} · ${ms(b)}</p>
+ <p class="small">${t("실행 순서를 바꿔 다섯 번 측정했어요. 막대는 전체 시간의 중앙값이며 짧을수록 빨라요.","We varied the order across five trials. Shorter bars indicate a lower median total time.")}</p>
+ <div class="info">${chart}</div>
+ </div>
+ <div class="cost">
+ <div><h3>${title(ref)} · ${t("최소~최대","Min to max")}</h3><strong>${range(ref)}</strong></div>
+ <div><h3>${title(ours)} · ${t("최소~최대","Min to max")}</h3><strong>${range(ours)}</strong></div>
+ </div>`+info(t("색인을 처음 만들 때","Starting with no index"),
+ t("각 검색기는 파일에서 색인을 만들고 마지막 검색 결과를 돌려줘요. ripgrep은 검색어를 미리 모두 받아 한 번 훑어요. 파일은 운영체제의 캐시에 남아 있을 수 있어요.","Each index starts from the files. The timer ends when the last results arrive. The ripgrep batch receives all terms up front. The OS may already have file data in memory."),
+ t("IndexPier는 파일을 한 묶음 또는 네 묶음으로 나눠 읽어요. 검색은 한 스레드에서 해요. RAM only는 기존 Python 구현이에요. 여기서 만든 색인은 프로그램을 종료하면 사라져요.","IndexPier reads one or four groups of files. Search uses one thread. RAM only is the original Python implementation. These in-memory indexes expire when the process exits."))+resourceNote
+ $("method").innerHTML="<p>"+t("다섯 방식이 각 순서에 한 번씩 들어가도록 순환했어요. FTS5도 메모리에서만 작업해요. 입력 파일 생성, 정규화, 정답 대조, 종료 시간은 제외했어요. 다섯 방식 모두 같은 경로를 반환하는지 확인했어요.","Each method ran once in each position. FTS5 also used memory only. We exclude input generation, normalization, result verification and shutdown. We checked that all five methods returned the same paths.")+"</p>"
+}
+function corpusSelect(){
+ return select("corpus",t("자료 · 검색어 수","Collection · terms"),{synthetic:t("합성 파일 10만 개 · 60","100K generated files · 60"),korquad:"KorQuAD · 60",squad:"SQuAD · 60",korquad300:"KorQuAD · 300",squad300:"SQuAD · 300"})
+}
+function fileOptions(){
+ const methods=data.files[saved.corpus].methods
+ const choices={reader:["pipe-ids","pipe","resident","memory","resident-ids","packed","once"],
+   other:["rg","rg-batch","rg1-batch","ram-scan","fts5","fts5-mmap"]}
+ for (const [id,keys] of Object.entries(choices)){
+   const supported=keys.filter(key=>key in methods)
+   if(!supported.includes(saved[id])) saved[id]=supported[0]
+   $(id).replaceChildren(...supported.map(k=>new Option(title(k),k,false,k===saved[id])))
+ }
+}
+function setMode(){
+ document.documentElement.lang=en?"en":"ko"
+ $("locale").textContent=t("English","한국어")
+ $("qa").textContent=t("문단 검색","Passages")
+ $("files").textContent=t("파일 검색","Files")
+ $("startup").textContent=t("첫 실행","Startup")
+ for(const id of ["qa","files","startup"]) $(id).setAttribute("aria-pressed",String(mode===id))
+ $("label").textContent=t("어떻게 측정했나요?","How did we measure this?")
+ $("foot").textContent=t("로컬 측정 · 세 회차 중앙값","Local measurements · Median of three runs")
+ if(mode==="qa"){
+   $("title").textContent=t("근거를 남기는 데 드는 시간과 비용","Time and cost to retrieve evidence")
+   const refKeys=["bm25s-7","bm25s","tantivy-7","tantivy","sqlite","native-7","native","fp64","bm25s-numpy"]
+   const refs=Object.fromEntries(refKeys.map(k=>[k,title(k)+" · "+(k.endsWith("-7")?"adaptive7":"gate60")]))
+   $("input").innerHTML=select("lang",t("평가 자료","Dataset"),{all:t("네 언어 합계","Four languages"),en:t("영어","English"),ko:t("한국어","Korean"),zh:t("중국어","Chinese"),ja:t("일본어","Japanese"),es:t("스페인어 · 추가","Spanish · extra")})+
+     select("ref",t("비교 대상과 문단 선택 규칙","Reference and selection rule"),refs,true)+input("count",t("예상 질문 수","Number of questions"),"1")+input("price",t("100만 입력 토큰당 달러","USD per million input tokens"),"0.01")
+   for (const k of ["count","price"]) $(k).value=saved[k]
+ }else if(mode==="files"){
+   $("title").textContent=t("같은 파일 경로를 찾는 데 걸린 시간","Time to find the same files")
+   $("input").innerHTML=corpusSelect()+
+   select("reader",t("IndexPier 방식","IndexPier method"),{})+
+   select("other",t("비교 대상","Reference"),{})+
+   select("setup",t("측정 구간","Timing"),{total_ns:t("검색만","Search only"),with_setup_ns:t("준비 포함","With setup")})
+   fileOptions()
+ }else{
+   $("title").textContent=t("색인이 없을 때 파일을 찾는 시간","Time to find files from a fresh start")
+   $("foot").textContent=t("로컬 측정 · 다섯 회차 중앙값","Local measurements · Median of five runs")
+   $("input").innerHTML=corpusSelect()+
+     select("startReader",t("색인을 만드는 스레드 수","Indexing threads"),{ram4:"4",ram1:"1"})+
+     select("startRef",t("비교 대상","Reference"),{"fts5-ram":title("fts5-ram"),"rg-batch":title("rg-batch"),memory:title("memory")})
+ }
+ update()
+}
+function update(){({qa:renderQuestions,files:renderFiles,startup:renderStartup})[mode]()}
+$("input").addEventListener("input",e=>{
+  saved[e.target.id]=e.target.value
+  if(mode==="files"&&e.target.id==="corpus") fileOptions()
+  update()
+})
+for(const id of ["qa","files","startup"]) $(id).onclick=()=>{mode=id;setMode()}
+$("locale").onclick=()=>{en=!en;setMode()}
+setMode()
+</script>
+</body>
+</html>

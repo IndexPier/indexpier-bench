@@ -5,8 +5,10 @@ from collections import Counter, defaultdict
 from contextlib import closing
 from itertools import chain
 from mmap import ACCESS_READ, mmap
+import os
 import sqlite3
 from struct import Struct
+import sys
 from time import perf_counter
 
 from indexpier_bench import set_bits
@@ -91,11 +93,12 @@ def decode(mode, data, count):
     raise ValueError("unknown postings representation")
 
 
-def collect(paths):
-    postings = defaultdict(lambda: array("I"))
+def collect(paths, labels=None):
+    postings = defaultdict(lambda: array("I")) if labels is None else defaultdict(list)
     for i, path in enumerate(chain.from_iterable(paths)):
+        value = i if labels is None else labels[i]
         for token in set(path.read_bytes().split()):
-            postings[token].append(i)
+            postings[token].append(value)
     return postings
 
 
@@ -145,6 +148,23 @@ class PackedIndex:
     def _offset(self, i):
         return OFFSET.unpack_from(self.data, HEADER.size + OFFSET.size*i)[0]
 
+    def entries(self):
+        """Read all terms and decoded IDs in dictionary order."""
+        previous = None
+        for i in range(self.terms):
+            pos, end = self._offset(i), self._offset(i+1)
+            size = SIZE.unpack_from(self.data, pos)[0]
+            start = pos + SIZE.size
+            mode = start + size
+            if mode >= end or end > len(self.data):
+                raise ValueError("invalid term extent")
+            token = self.data[start:mode]
+            ids = decode(self.data[mode], self.data[mode+1:end], self.count)
+            if not ids or ids[-1] >= self.count or (previous is not None and token <= previous):
+                raise ValueError("invalid term or document ID")
+            previous = token
+            yield token, ids
+
     def lookup(self, token):
         low, high = 0, self.terms
         data = self.data
@@ -167,6 +187,78 @@ class PackedIndex:
         if self.data is not None:
             self.data.close()
             self.data = None
+
+
+class ResidentIndex(PackedIndex):
+    """Load all IPP1 postings into RAM for repeated exact searches on a fixed snapshot."""
+
+    def load_paths(self, labels):
+        """Read the source files once without writing a disk index."""
+        if len(labels) != sum(map(len, self.paths)):
+            raise ValueError("expected one label per document")
+        self.close()
+        self.index_bytes = 0
+        self.by_term = collect(self.paths, labels)
+        self.stats = dict(terms=len(self.by_term), resident_estimate_bytes=self._size())
+
+    def _size(self):
+        return sys.getsizeof(self.by_term) + sum(
+            sys.getsizeof(t) + sys.getsizeof(ids) for t, ids in self.by_term.items())
+
+    def open(self, labels=None):
+        """Return IDs by default, or accept one immutable path label per document."""
+        super().open()
+        try:
+            # A document can occur in many lists. Share its ID or path across those lists.
+            pool = tuple(range(self.count)) if labels is None else tuple(labels)
+            if len(pool) != self.count:
+                raise ValueError("expected one label per document")
+            by_term = {}
+            for token, ids in self.entries():
+                by_term[token] = tuple(map(pool.__getitem__, ids))
+            self.by_term = by_term
+            # A CPython object-size estimate, excluding the shared source path list.
+            self.stats["resident_estimate_bytes"] = self._size()
+            if labels is None:
+                self.stats["resident_estimate_bytes"] += sum(map(sys.getsizeof, pool))
+        finally:
+            super().close()
+
+    def lookup(self, token):
+        # Return a fresh list, as the disk reader does.
+        return list(self.by_term.get(token, ()))
+
+    def close(self):
+        self.by_term = None
+        super().close()
+
+
+class ParallelIndex:
+    """Build an in-memory exact index over whitespace-separated byte tokens."""
+
+    def __init__(self, paths, threads=4):
+        try:
+            import _file_native
+        except ImportError as exc:
+            raise ImportError("compile the optional index with python -m build_native --files") from exc
+        self.native = _file_native
+        self.paths = paths
+        self.threads = threads
+        self.data = None
+        self.index_bytes = 0
+        self.stats = dict(threads=threads)
+
+    def load_paths(self, labels):
+        sources = tuple(map(os.fsencode, chain.from_iterable(self.paths)))
+        self.data = self.native.build(sources, tuple(labels), self.threads)
+
+    def lookup(self, token):
+        if self.data is None:
+            raise RuntimeError("load the file index first")
+        return self.native.lookup(self.data, token)
+
+    def close(self):
+        self.data = None
 
 
 class FtsIndex:

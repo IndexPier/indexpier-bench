@@ -1,0 +1,758 @@
+{
+  "env": {
+    "tiktoken": "0.14.0",
+    "numpy": "2.5.5",
+    "snowballstemmer": "3.2.1",
+    "scipy": "1.18.1",
+    "tantivy": "0.27.0",
+    "bm25s": "0.3.17",
+    "numba": "0.68.1",
+    "llvmlite": "0.50.0",
+    "python": "3.14.4",
+    "sqlite": "3.53.0",
+    "os": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "arch": "arm64",
+    "numba_threads": 1
+  },
+  "split": "json",
+  "prompt_language": "zh",
+  "input_sha256": {
+    "json": "691d0b3359bc6b8faa8de931dfdfe21d50a65861ae348e32a0d1a0190b0c8835"
+  },
+  "seed": 20261219,
+  "files": 240,
+  "questions": 1190,
+  "articles": 48,
+  "analyzer": "multilingual",
+  "warmup": 100,
+  "trials": 3,
+  "encoding": "o200k_base",
+  "native_numpy_checks": 3570,
+  "usd_per_million": 0.15,
+  "prompt_without_sources_tokens": 33036,
+  "metrics": {
+    "fp64": {
+      "policy": "gate60",
+      "top1": 1106,
+      "top5": 1179,
+      "hits": 1172,
+      "coverage": 0.984873949579832,
+      "mean_passages": 1.5663865546218487,
+      "total_tokens": 420222,
+      "mean_tokens": 353.127731092437,
+      "p95_tokens": 950,
+      "estimated_usd": 0.0630333,
+      "ordered_top5_changes_vs_fp64": 0,
+      "median": {
+        "build_ns": 52903334,
+        "optional_export_ns": 0,
+        "index_bytes": 909752,
+        "dense_bytes": 0,
+        "first_query_ns": 70500,
+        "rank_p95_ns": 52083,
+        "p50_ns": 35917,
+        "p95_ns": 54292,
+        "total_ns": 44227417
+      },
+      "trials": [
+        {
+          "build_ns": 52903334,
+          "optional_export_ns": 0,
+          "index_bytes": 909752,
+          "dense_bytes": 0,
+          "first_query_ns": 70500,
+          "rank_p95_ns": 52875,
+          "p50_ns": 35958,
+          "p95_ns": 54541,
+          "total_ns": 44348096
+        },
+        {
+          "build_ns": 52509750,
+          "optional_export_ns": 0,
+          "index_bytes": 909752,
+          "dense_bytes": 0,
+          "first_query_ns": 57458,
+          "rank_p95_ns": 51750,
+          "p50_ns": 35583,
+          "p95_ns": 53500,
+          "total_ns": 43731416
+        },
+        {
+          "build_ns": 55664083,
+          "optional_export_ns": 0,
+          "index_bytes": 909752,
+          "dense_bytes": 0,
+          "first_query_ns": 70791,
+          "rank_p95_ns": 52083,
+          "p50_ns": 35917,
+          "p95_ns": 54292,
+          "total_ns": 44227417
+        }
+      ]
+    },
+    "sqlite": {
+      "policy": "gate60",
+      "top1": 1106,
+      "top5": 1179,
+      "hits": 1172,
+      "coverage": 0.984873949579832,
+      "mean_passages": 1.5663865546218487,
+      "total_tokens": 420222,
+      "mean_tokens": 353.127731092437,
+      "p95_tokens": 950,
+      "estimated_usd": 0.0630333,
+      "ordered_top5_changes_vs_fp64": 0,
+      "median": {
+        "build_ns": 26671709,
+        "optional_export_ns": 0,
+        "index_bytes": 417792,
+        "dense_bytes": 0,
+        "first_query_ns": 137250,
+        "rank_p95_ns": 152500,
+        "p50_ns": 83375,
+        "p95_ns": 154208,
+        "total_ns": 106858537
+      },
+      "trials": [
+        {
+          "build_ns": 32257958,
+          "optional_export_ns": 0,
+          "index_bytes": 417792,
+          "dense_bytes": 0,
+          "first_query_ns": 157958,
+          "rank_p95_ns": 153041,
+          "p50_ns": 83625,
+          "p95_ns": 154708,
+          "total_ns": 107235920
+        },
+        {
+          "build_ns": 25787209,
+          "optional_export_ns": 0,
+          "index_bytes": 417792,
+          "dense_bytes": 0,
+          "first_query_ns": 136125,
+          "rank_p95_ns": 151042,
+          "p50_ns": 82291,
+          "p95_ns": 152584,
+          "total_ns": 105796888
+        },
+        {
+          "build_ns": 26671709,
+          "optional_export_ns": 0,
+          "index_bytes": 417792,
+          "dense_bytes": 0,
+          "first_query_ns": 137250,
+          "rank_p95_ns": 152500,
+          "p50_ns": 83375,
+          "p95_ns": 154208,
+          "total_ns": 106858537
+        }
+      ]
+    },
+    "tantivy": {
+      "policy": "gate60",
+      "top1": 1107,
+      "top5": 1179,
+      "hits": 1172,
+      "coverage": 0.984873949579832,
+      "mean_passages": 1.5747899159663865,
+      "total_tokens": 423300,
+      "mean_tokens": 355.7142857142857,
+      "p95_tokens": 950,
+      "estimated_usd": 0.063495,
+      "ordered_top5_changes_vs_fp64": 210,
+      "median": {
+        "build_ns": 83284875,
+        "optional_export_ns": 0,
+        "index_bytes": 319790,
+        "dense_bytes": 0,
+        "first_query_ns": 61292,
+        "rank_p95_ns": 34667,
+        "p50_ns": 24292,
+        "p95_ns": 36750,
+        "total_ns": 29988487
+      },
+      "trials": [
+        {
+          "build_ns": 152896084,
+          "optional_export_ns": 0,
+          "index_bytes": 319790,
+          "dense_bytes": 0,
+          "first_query_ns": 94666,
+          "rank_p95_ns": 34667,
+          "p50_ns": 24292,
+          "p95_ns": 36750,
+          "total_ns": 29988487
+        },
+        {
+          "build_ns": 83284875,
+          "optional_export_ns": 0,
+          "index_bytes": 319790,
+          "dense_bytes": 0,
+          "first_query_ns": 60125,
+          "rank_p95_ns": 33583,
+          "p50_ns": 23750,
+          "p95_ns": 35459,
+          "total_ns": 29542410
+        },
+        {
+          "build_ns": 73512042,
+          "optional_export_ns": 0,
+          "index_bytes": 319790,
+          "dense_bytes": 0,
+          "first_query_ns": 61292,
+          "rank_p95_ns": 34875,
+          "p50_ns": 24417,
+          "p95_ns": 36750,
+          "total_ns": 30008675
+        }
+      ]
+    },
+    "bm25s-numpy": {
+      "policy": "gate60",
+      "top1": 1106,
+      "top5": 1179,
+      "hits": 1172,
+      "coverage": 0.984873949579832,
+      "mean_passages": 1.576470588235294,
+      "total_tokens": 423390,
+      "mean_tokens": 355.78991596638656,
+      "p95_tokens": 950,
+      "estimated_usd": 0.0635085,
+      "ordered_top5_changes_vs_fp64": 123,
+      "median": {
+        "build_ns": 36963000,
+        "optional_export_ns": 2146250,
+        "index_bytes": 1065518,
+        "dense_bytes": 0,
+        "first_query_ns": 68292,
+        "rank_p95_ns": 40584,
+        "p50_ns": 31708,
+        "p95_ns": 42625,
+        "total_ns": 38647013
+      },
+      "trials": [
+        {
+          "build_ns": 36963000,
+          "optional_export_ns": 2146250,
+          "index_bytes": 1065518,
+          "dense_bytes": 0,
+          "first_query_ns": 90208,
+          "rank_p95_ns": 40584,
+          "p50_ns": 31708,
+          "p95_ns": 42625,
+          "total_ns": 38647013
+        },
+        {
+          "build_ns": 36716416,
+          "optional_export_ns": 2153291,
+          "index_bytes": 1065518,
+          "dense_bytes": 0,
+          "first_query_ns": 68167,
+          "rank_p95_ns": 39541,
+          "p50_ns": 31166,
+          "p95_ns": 41583,
+          "total_ns": 37945073
+        },
+        {
+          "build_ns": 37029750,
+          "optional_export_ns": 2097375,
+          "index_bytes": 1065518,
+          "dense_bytes": 0,
+          "first_query_ns": 68292,
+          "rank_p95_ns": 41417,
+          "p50_ns": 31875,
+          "p95_ns": 43167,
+          "total_ns": 38718412
+        }
+      ]
+    },
+    "bm25s": {
+      "policy": "gate60",
+      "top1": 1106,
+      "top5": 1179,
+      "hits": 1172,
+      "coverage": 0.984873949579832,
+      "mean_passages": 1.576470588235294,
+      "total_tokens": 423390,
+      "mean_tokens": 355.78991596638656,
+      "p95_tokens": 950,
+      "estimated_usd": 0.0635085,
+      "ordered_top5_changes_vs_fp64": 123,
+      "median": {
+        "build_ns": 36725833,
+        "optional_export_ns": 2141958,
+        "index_bytes": 1065518,
+        "dense_bytes": 0,
+        "first_query_ns": 52500,
+        "rank_p95_ns": 19791,
+        "p50_ns": 17375,
+        "p95_ns": 21625,
+        "total_ns": 21207639
+      },
+      "trials": [
+        {
+          "build_ns": 36619875,
+          "optional_export_ns": 2141958,
+          "index_bytes": 1065518,
+          "dense_bytes": 0,
+          "first_query_ns": 52500,
+          "rank_p95_ns": 19791,
+          "p50_ns": 17375,
+          "p95_ns": 21625,
+          "total_ns": 21207639
+        },
+        {
+          "build_ns": 37340541,
+          "optional_export_ns": 2139459,
+          "index_bytes": 1065518,
+          "dense_bytes": 0,
+          "first_query_ns": 57750,
+          "rank_p95_ns": 19209,
+          "p50_ns": 17167,
+          "p95_ns": 20958,
+          "total_ns": 20844620
+        },
+        {
+          "build_ns": 36725833,
+          "optional_export_ns": 2148166,
+          "index_bytes": 1065518,
+          "dense_bytes": 0,
+          "first_query_ns": 51541,
+          "rank_p95_ns": 20083,
+          "p50_ns": 17584,
+          "p95_ns": 21875,
+          "total_ns": 21353240
+        }
+      ]
+    },
+    "native": {
+      "policy": "gate60",
+      "top1": 1106,
+      "top5": 1179,
+      "hits": 1172,
+      "coverage": 0.984873949579832,
+      "mean_passages": 1.5663865546218487,
+      "total_tokens": 420222,
+      "mean_tokens": 353.127731092437,
+      "p95_tokens": 950,
+      "estimated_usd": 0.0630333,
+      "ordered_top5_changes_vs_fp64": 0,
+      "median": {
+        "build_ns": 54737584,
+        "optional_export_ns": 0,
+        "index_bytes": 659440,
+        "dense_bytes": 17280,
+        "first_query_ns": 8541,
+        "rank_p95_ns": 7500,
+        "p50_ns": 6416,
+        "p95_ns": 9125,
+        "total_ns": 7923626
+      },
+      "trials": [
+        {
+          "build_ns": 55483459,
+          "optional_export_ns": 0,
+          "index_bytes": 659440,
+          "dense_bytes": 17280,
+          "first_query_ns": 7750,
+          "rank_p95_ns": 7542,
+          "p50_ns": 6416,
+          "p95_ns": 9125,
+          "total_ns": 7923626
+        },
+        {
+          "build_ns": 54578375,
+          "optional_export_ns": 0,
+          "index_bytes": 659440,
+          "dense_bytes": 17280,
+          "first_query_ns": 10791,
+          "rank_p95_ns": 7375,
+          "p50_ns": 6333,
+          "p95_ns": 9125,
+          "total_ns": 7857094
+        },
+        {
+          "build_ns": 54737584,
+          "optional_export_ns": 0,
+          "index_bytes": 659440,
+          "dense_bytes": 17280,
+          "first_query_ns": 8541,
+          "rank_p95_ns": 7500,
+          "p50_ns": 6500,
+          "p95_ns": 9375,
+          "total_ns": 8085852
+        }
+      ]
+    },
+    "tantivy-7": {
+      "policy": "adaptive7",
+      "top1": 1107,
+      "top5": 1179,
+      "hits": 1171,
+      "coverage": 0.9840336134453781,
+      "mean_passages": 1.4142857142857144,
+      "total_tokens": 382966,
+      "mean_tokens": 321.8201680672269,
+      "p95_tokens": 798,
+      "estimated_usd": 0.0574449,
+      "ordered_top5_changes_vs_fp64": 210,
+      "median": {
+        "build_ns": 77751333,
+        "optional_export_ns": 0,
+        "index_bytes": 319790,
+        "dense_bytes": 0,
+        "first_query_ns": 61875,
+        "rank_p95_ns": 34834,
+        "p50_ns": 24583,
+        "p95_ns": 36500,
+        "total_ns": 30304506
+      },
+      "trials": [
+        {
+          "build_ns": 77751333,
+          "optional_export_ns": 0,
+          "index_bytes": 319790,
+          "dense_bytes": 0,
+          "first_query_ns": 76000,
+          "rank_p95_ns": 34916,
+          "p50_ns": 24583,
+          "p95_ns": 36958,
+          "total_ns": 30304506
+        },
+        {
+          "build_ns": 77498375,
+          "optional_export_ns": 0,
+          "index_bytes": 319790,
+          "dense_bytes": 0,
+          "first_query_ns": 60167,
+          "rank_p95_ns": 33959,
+          "p50_ns": 24000,
+          "p95_ns": 35709,
+          "total_ns": 29475762
+        },
+        {
+          "build_ns": 78679458,
+          "optional_export_ns": 0,
+          "index_bytes": 319790,
+          "dense_bytes": 0,
+          "first_query_ns": 61875,
+          "rank_p95_ns": 34834,
+          "p50_ns": 24584,
+          "p95_ns": 36500,
+          "total_ns": 30404010
+        }
+      ]
+    },
+    "bm25s-7": {
+      "policy": "adaptive7",
+      "top1": 1106,
+      "top5": 1179,
+      "hits": 1171,
+      "coverage": 0.9840336134453781,
+      "mean_passages": 1.4100840336134455,
+      "total_tokens": 381346,
+      "mean_tokens": 320.45882352941175,
+      "p95_tokens": 827,
+      "estimated_usd": 0.0572019,
+      "ordered_top5_changes_vs_fp64": 123,
+      "median": {
+        "build_ns": 36733166,
+        "optional_export_ns": 2174250,
+        "index_bytes": 1065518,
+        "dense_bytes": 0,
+        "first_query_ns": 58000,
+        "rank_p95_ns": 20083,
+        "p50_ns": 17708,
+        "p95_ns": 21875,
+        "total_ns": 21484834
+      },
+      "trials": [
+        {
+          "build_ns": 36089083,
+          "optional_export_ns": 2055541,
+          "index_bytes": 1065518,
+          "dense_bytes": 0,
+          "first_query_ns": 1782494291,
+          "rank_p95_ns": 20083,
+          "p50_ns": 17708,
+          "p95_ns": 21875,
+          "total_ns": 21484834
+        },
+        {
+          "build_ns": 36858292,
+          "optional_export_ns": 2239250,
+          "index_bytes": 1065518,
+          "dense_bytes": 0,
+          "first_query_ns": 58000,
+          "rank_p95_ns": 19708,
+          "p50_ns": 17375,
+          "p95_ns": 21375,
+          "total_ns": 21083412
+        },
+        {
+          "build_ns": 36733166,
+          "optional_export_ns": 2174250,
+          "index_bytes": 1065518,
+          "dense_bytes": 0,
+          "first_query_ns": 42292,
+          "rank_p95_ns": 20250,
+          "p50_ns": 17792,
+          "p95_ns": 21958,
+          "total_ns": 21663331
+        }
+      ]
+    },
+    "native-7": {
+      "policy": "adaptive7",
+      "top1": 1106,
+      "top5": 1179,
+      "hits": 1171,
+      "coverage": 0.9840336134453781,
+      "mean_passages": 1.4092436974789917,
+      "total_tokens": 381346,
+      "mean_tokens": 320.45882352941175,
+      "p95_tokens": 816,
+      "estimated_usd": 0.0572019,
+      "ordered_top5_changes_vs_fp64": 0,
+      "median": {
+        "build_ns": 54262625,
+        "optional_export_ns": 0,
+        "index_bytes": 659440,
+        "dense_bytes": 17280,
+        "first_query_ns": 10500,
+        "rank_p95_ns": 7625,
+        "p50_ns": 6292,
+        "p95_ns": 9167,
+        "total_ns": 7885749
+      },
+      "trials": [
+        {
+          "build_ns": 57224667,
+          "optional_export_ns": 0,
+          "index_bytes": 659440,
+          "dense_bytes": 17280,
+          "first_query_ns": 11750,
+          "rank_p95_ns": 7625,
+          "p50_ns": 6292,
+          "p95_ns": 9167,
+          "total_ns": 7885749
+        },
+        {
+          "build_ns": 51491083,
+          "optional_export_ns": 0,
+          "index_bytes": 659440,
+          "dense_bytes": 17280,
+          "first_query_ns": 8583,
+          "rank_p95_ns": 7292,
+          "p50_ns": 6292,
+          "p95_ns": 8875,
+          "total_ns": 7830667
+        },
+        {
+          "build_ns": 54262625,
+          "optional_export_ns": 0,
+          "index_bytes": 659440,
+          "dense_bytes": 17280,
+          "first_query_ns": 10500,
+          "rank_p95_ns": 8000,
+          "p50_ns": 6500,
+          "p95_ns": 9625,
+          "total_ns": 8155707
+        }
+      ]
+    },
+    "evidence-7": {
+      "policy": "adaptive7",
+      "top1": 1118,
+      "top5": 1180,
+      "hits": 1172,
+      "coverage": 0.984873949579832,
+      "mean_passages": 1.4176470588235295,
+      "total_tokens": 383853,
+      "mean_tokens": 322.5655462184874,
+      "p95_tokens": 827,
+      "estimated_usd": 0.057577949999999996,
+      "ordered_top5_changes_vs_fp64": 966,
+      "median": {
+        "build_ns": 56575208,
+        "optional_export_ns": 0,
+        "index_bytes": 665582,
+        "dense_bytes": 17280,
+        "first_query_ns": 12584,
+        "pair_array_bytes": 2856,
+        "rank_p95_ns": 11000,
+        "p50_ns": 8833,
+        "p95_ns": 12625,
+        "total_ns": 10942627
+      },
+      "trials": [
+        {
+          "build_ns": 71194041,
+          "optional_export_ns": 0,
+          "index_bytes": 665582,
+          "dense_bytes": 17280,
+          "first_query_ns": 12584,
+          "pair_array_bytes": 2856,
+          "rank_p95_ns": 10959,
+          "p50_ns": 8833,
+          "p95_ns": 12500,
+          "total_ns": 10942627
+        },
+        {
+          "build_ns": 56575208,
+          "optional_export_ns": 0,
+          "index_bytes": 665582,
+          "dense_bytes": 17280,
+          "first_query_ns": 13417,
+          "pair_array_bytes": 2856,
+          "rank_p95_ns": 11000,
+          "p50_ns": 8709,
+          "p95_ns": 12625,
+          "total_ns": 10843371
+        },
+        {
+          "build_ns": 55850000,
+          "optional_export_ns": 0,
+          "index_bytes": 665582,
+          "dense_bytes": 17280,
+          "first_query_ns": 9250,
+          "pair_array_bytes": 2856,
+          "rank_p95_ns": 11958,
+          "p50_ns": 9208,
+          "p95_ns": 13542,
+          "total_ns": 11518498
+        }
+      ]
+    }
+  },
+  "bootstrap_repeats": 4000,
+  "evidence_minus": {
+    "fp64": {
+      "gained": 1,
+      "lost": 1,
+      "coverage_pp": 0.0,
+      "mean_tokens": -30.56218487394958,
+      "coverage_95_pp": [
+        0.0,
+        0.0
+      ],
+      "mean_tokens_95": [
+        -40.9596555761402,
+        -21.031950401221042
+      ]
+    },
+    "sqlite": {
+      "gained": 1,
+      "lost": 1,
+      "coverage_pp": 0.0,
+      "mean_tokens": -30.56218487394958,
+      "coverage_95_pp": [
+        0.0,
+        0.0
+      ],
+      "mean_tokens_95": [
+        -40.9596555761402,
+        -21.031950401221042
+      ]
+    },
+    "tantivy": {
+      "gained": 1,
+      "lost": 1,
+      "coverage_pp": 0.0,
+      "mean_tokens": -33.14873949579832,
+      "coverage_95_pp": [
+        0.0,
+        0.0
+      ],
+      "mean_tokens_95": [
+        -44.43688214882406,
+        -22.955045681063122
+      ]
+    },
+    "bm25s-numpy": {
+      "gained": 1,
+      "lost": 1,
+      "coverage_pp": 0.0,
+      "mean_tokens": -33.22436974789916,
+      "coverage_95_pp": [
+        0.0,
+        0.0
+      ],
+      "mean_tokens_95": [
+        -44.25908702083077,
+        -23.218011315506846
+      ]
+    },
+    "bm25s": {
+      "gained": 1,
+      "lost": 1,
+      "coverage_pp": 0.0,
+      "mean_tokens": -33.22436974789916,
+      "coverage_95_pp": [
+        0.0,
+        0.0
+      ],
+      "mean_tokens_95": [
+        -44.25908702083077,
+        -23.218011315506846
+      ]
+    },
+    "native": {
+      "gained": 1,
+      "lost": 1,
+      "coverage_pp": 0.0,
+      "mean_tokens": -30.56218487394958,
+      "coverage_95_pp": [
+        0.0,
+        0.0
+      ],
+      "mean_tokens_95": [
+        -40.9596555761402,
+        -21.031950401221042
+      ]
+    },
+    "tantivy-7": {
+      "gained": 1,
+      "lost": 0,
+      "coverage_pp": 0.08403361344537816,
+      "mean_tokens": 0.7453781512605042,
+      "coverage_95_pp": [
+        0.0,
+        0.2590673575129534
+      ],
+      "mean_tokens_95": [
+        -4.662815368301398,
+        6.675882344106695
+      ]
+    },
+    "bm25s-7": {
+      "gained": 1,
+      "lost": 0,
+      "coverage_pp": 0.08403361344537816,
+      "mean_tokens": 2.1067226890756303,
+      "coverage_95_pp": [
+        0.0,
+        0.2590673575129534
+      ],
+      "mean_tokens_95": [
+        -2.5464112040459055,
+        6.915869350973063
+      ]
+    },
+    "native-7": {
+      "gained": 1,
+      "lost": 0,
+      "coverage_pp": 0.08403361344537816,
+      "mean_tokens": 2.1067226890756303,
+      "coverage_95_pp": [
+        0.0,
+        0.2590673575129534
+      ],
+      "mean_tokens_95": [
+        -3.0376630948629058,
+        7.47958448419022
+      ]
+    }
+  }
+}

@@ -7,10 +7,20 @@ IndexPier Bench compares **file search time, input tokens and estimated cost** f
 - **When does an index save time?** The file test compares direct scans with indexed searches. The total time includes the time to build the index.
 - **How much evidence does the prompt need?** The prompt test estimates cost from the token count. It checks whether the prompt still contains the answer.
 - **How does the language affect search?** The <a href="./research/languages.md">four-language comparison</a> checks how often the search finds the source passage. It also measures time and token use.
+- **Can a search be 10,000 times as fast?** The <a href="./research/efficiency.md">comparison with ripgrep, SQLite FTS5, BM25S and Tantivy</a> separates repeated scans, indexed lookups and passage ranking.
 
 <a href="./docs/architecture.svg"><img src="./docs/architecture.svg" alt="The file test measures index build time and search time. It checks file IDs. A separate test compares input tokens, estimated input cost and answer coverage."></a>
 
 The tests run independently. They use generated data or the files you specify. They do not call an AI model.
+
+**Results on an Apple M4**
+
+- **First session** · With 300 distinct terms, a new four-thread RAM index took 132 ms for Korean files and 237 ms for English files. The times include all searches. In-memory SQLite FTS5 took 531 ms and 660 ms. A ripgrep batch took 299 ms and 688 ms. The OS could reuse file data.
+- **File paths** · For 60 terms in 100,000 generated files, ripgrep took 177.78 s with one scan per term. A running IndexPier worker took 0.483 ms. This exceeds 10,000× only for some comparisons with repeated scans. With setup, the worker took 6.10 s (29.1×). One ripgrep batch took 3.20 s.
+- **Two indexes** · After setup, the in-process IndexPier reader was 24.8 to 69.3 times as fast as memory-mapped SQLite FTS5. Both returned the same paths for 60 terms in each of three collections.
+- **AI input** · For 34,272 questions in four languages, IndexPier took 0.730 s for search and prompt assembly. BM25S with Numba took 1.179 s. With the same selection rule, IndexPier used 4.73% fewer input tokens and kept answer spans for 229 more questions. In a separate Spanish test, it lost three hits overall.
+
+Download the <a href="./research/efficiency.html">offline calculator</a> and open it in a browser. Change the price, reference system or setup option. See the <a href="./research/efficiency.md">test conditions and commands</a> before you use the results.
 
 **Run the file search test**
 
@@ -327,7 +337,7 @@ Run the comparison with an English instruction.
 ```
 
 - `--analyzer` selects how the program divides documents and questions into search terms. The sentence selection rules use these terms too.
-- `--prompt-language` selects the instruction in the prompt. Available values are `en`, `ko`, `ja` and `zh`.
+- `--prompt-language` selects the instruction in the prompt. Available values are `en`, `ko`, `ja`, `zh` and `es`.
 - `--price` sets the cost in USD per million input tokens. The default is 0.15.
 - `json` reads the specified file in SQuAD format. Each question needs a source passage and an answer with its original character offset.
 
