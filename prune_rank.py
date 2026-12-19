@@ -9,8 +9,10 @@ import sqlite3
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
-from context_bench import packet, retained, summarize
-from passage_rank import Ranker, examples, features, rank_of
+from context_bench import PROMPTS, add_bench_args, packet, retained, settings, summarize
+from passage_rank import Ranker, rank_of
+from qa_data import load_qa
+from text_analysis import get_analyzer
 
 LEVELS = (100, 20, 10, 5, 2, 1)
 
@@ -31,8 +33,8 @@ def filter_terms(terms, frequent, n, level):
     return kept
 
 
-def search(db, question, frequent, n, level):
-    terms = list(dict.fromkeys(features(question, "pairs")))
+def search(db, question, frequent, n, level, analyzer="pairs"):
+    terms = list(dict.fromkeys(get_analyzer(analyzer).query(question)))
     kept = filter_terms(terms, frequent, n, level)
     if not kept:
         return [], 0
@@ -42,15 +44,16 @@ def search(db, question, frequent, n, level):
     return [(idx-1, -score) for idx, score in rows], len(kept)
 
 
-def run(folder, split, seed, levels=LEVELS, price=.15):
+def run(folder, split, seed, levels=LEVELS, price=.15, method=None, prompt_language=None):
     import tiktoken
+    analyzer, language = settings(split, method, prompt_language)
+    docs, cases, hashes = load_qa(folder, split, seed)
     enc = tiktoken.get_encoding("o200k_base")
-    enc.encode_ordinary("토큰 수 측정")
-    docs, cases = examples(folder, split, seed)
+    enc.encode_ordinary(PROMPTS[language])
     rows = {level: dict(level=level, policy="gate70", query_ns=[], terms=[], rank=[],
                         input_tokens=[], retained=[], pack_ns=[], count_ns=[]) for level in levels}
     order = random.Random(seed)
-    with TemporaryDirectory() as d, closing(Ranker(Path(d), "pairs")) as engine:
+    with TemporaryDirectory() as d, closing(Ranker(Path(d), analyzer)) as engine:
         start = perf_counter_ns()
         engine.build(docs)
         build = perf_counter_ns()-start
@@ -63,10 +66,11 @@ def run(folder, split, seed, levels=LEVELS, price=.15):
             for level in jobs:
                 row = rows[level]
                 start = perf_counter_ns()
-                hits, size = search(engine.db, case.question, frequent, len(docs), level)
+                hits, size = search(engine.db, case.question, frequent, len(docs), level, analyzer)
                 row["query_ns"].append(perf_counter_ns()-start)
                 start = perf_counter_ns()
-                text, ranges = packet(case.question, docs, hits, "gate70")
+                text, ranges = packet(case.question, docs, hits, "gate70",
+                                      analyzer=analyzer, prompt_language=language)
                 row["pack_ns"].append(perf_counter_ns()-start)
                 start = perf_counter_ns()
                 count = len(enc.encode_ordinary(text))
@@ -77,7 +81,8 @@ def run(folder, split, seed, levels=LEVELS, price=.15):
                 row["rank"].append(rank_of(hits, case.target))
     for row in rows.values():
         summarize(row, row["query_ns"], price)
-    return dict(split=split, seed=seed, files=len(docs), questions=len(cases), method="pairs",
+    return dict(split=split, seed=seed, files=len(docs), questions=len(cases),
+                method=analyzer.name, prompt_language=language, input_sha256=hashes,
                 encoding="o200k_base", tiktoken=tiktoken.__version__, sqlite=sqlite3.sqlite_version,
                 index_bytes=engine.index_bytes, build_ns=build, vocabulary_ns=extra,
                 vocabulary_size=len(frequent), usd_per_million=price,
@@ -86,11 +91,10 @@ def run(folder, split, seed, levels=LEVELS, price=.15):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("split", choices=("train", "dev"))
-    parser.add_argument("folder", type=Path)
-    parser.add_argument("--seed", type=int, default=20261219)
+    add_bench_args(parser)
     parser.add_argument("--levels", nargs="+", type=int, choices=LEVELS, default=LEVELS)
     args = parser.parse_args()
     if len(set(args.levels)) != len(args.levels):
         parser.error("levels must be distinct")
-    print(json.dumps(run(args.folder, args.split, args.seed, args.levels), separators=(",", ":")))
+    print(json.dumps(run(args.folder, args.split, args.seed, args.levels, method=args.method,
+                         prompt_language=args.prompt_language), separators=(",", ":")))

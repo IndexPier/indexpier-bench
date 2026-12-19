@@ -10,23 +10,27 @@ import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
-from context_bench import packet, retained, summarize
+from context_bench import PROMPTS, add_bench_args, packet, retained, settings, summarize
 from impact_index import ImpactIndex
-from passage_rank import Ranker, examples, rank_of
+from passage_rank import Ranker, rank_of
+from qa_data import load_qa
 
 
-def run(folder, split, seed, policy="gate70", order_seed=None):
+def run(folder, split, seed, policy="gate70", order_seed=None, method=None, prompt_language=None):
     import numpy as np
     import tiktoken
+    analyzer, language = settings(split, method, prompt_language)
+    docs, cases, hashes = load_qa(folder, split, seed)
     enc = tiktoken.get_encoding("o200k_base")
-    enc.encode_ordinary("토큰 수 측정")
-    docs, cases = examples(folder, split, seed)
+    enc.encode_ordinary(PROMPTS[language])
     order = random.Random(seed if order_seed is None else order_seed)
     rows = {}
     with TemporaryDirectory() as tmp, ExitStack() as stack:
         root = Path(tmp)
-        engines = {"fts5": Ranker(root, "pairs"), "fp64": ImpactIndex(root, 64),
-                   "fp32": ImpactIndex(root, 32)}
+        # Resolve named profiles separately to avoid sharing a stem cache.
+        engines = {"fts5": Ranker(root, analyzer),
+                   "fp64": ImpactIndex(root, 64, method or analyzer.name),
+                   "fp32": ImpactIndex(root, 32, method or analyzer.name)}
         for name, engine in engines.items():
             stack.enter_context(closing(engine))
             start = perf_counter_ns()
@@ -54,7 +58,8 @@ def run(folder, split, seed, policy="gate70", order_seed=None):
                 hits = engine.rank(case.question)
                 row["query_ns"].append(perf_counter_ns()-start)
                 start = perf_counter_ns()
-                prompt, ranges = packet(case.question, docs, hits, policy)
+                prompt, ranges = packet(case.question, docs, hits, policy,
+                                        analyzer=engine.analyzer, prompt_language=language)
                 row["pack_ns"].append(perf_counter_ns()-start)
                 start = perf_counter_ns()
                 size = len(enc.encode_ordinary(prompt))
@@ -68,7 +73,8 @@ def run(folder, split, seed, policy="gate70", order_seed=None):
             baseline = rows["fts5-full"]
             original = list(ref.items())
             start = perf_counter_ns()
-            prompt, ranges = packet(case.question, docs, original, "full5")
+            prompt, ranges = packet(case.question, docs, original, "full5",
+                                    analyzer=analyzer, prompt_language=language)
             baseline["pack_ns"].append(perf_counter_ns()-start)
             start = perf_counter_ns()
             size = len(enc.encode_ordinary(prompt))
@@ -84,7 +90,8 @@ def run(folder, split, seed, policy="gate70", order_seed=None):
                 row["max_shared_score_delta"] = max(row["max_shared_score_delta"], delta)
     for row in rows.values():
         summarize(row, row["query_ns"], .15)
-    return dict(split=split, seed=seed, order_seed=seed if order_seed is None else order_seed,
+    return dict(split=split, method=analyzer.name, prompt_language=language, input_sha256=hashes,
+                seed=seed, order_seed=seed if order_seed is None else order_seed,
                 files=len(docs), questions=len(cases), reference="fts5",
                 numpy=np.__version__, tiktoken=tiktoken.__version__, sqlite=sqlite3.sqlite_version,
                 encoding="o200k_base", usd_per_million=.15, runs=list(rows.values()))
@@ -92,11 +99,10 @@ def run(folder, split, seed, policy="gate70", order_seed=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("split", choices=("train", "dev", "reserved"))
-    parser.add_argument("folder", type=Path)
-    parser.add_argument("--seed", type=int, default=20261219)
+    add_bench_args(parser)
     parser.add_argument("--order-seed", type=int)
     parser.add_argument("--policy", choices=("gate60", "gate70"), default="gate70")
     args = parser.parse_args()
-    print(json.dumps(run(args.folder, args.split, args.seed, args.policy, args.order_seed),
+    print(json.dumps(run(args.folder, args.split, args.seed, args.policy, args.order_seed,
+                         args.method, args.prompt_language),
                      separators=(",", ":")))

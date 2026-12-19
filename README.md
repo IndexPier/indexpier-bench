@@ -6,10 +6,11 @@ IndexPier Bench compares **file search time, input tokens and estimated cost** f
 
 - **When does an index save time?** The file test compares direct scans with indexed searches. The total time includes the time to build the index.
 - **How much evidence does the prompt need?** The prompt test estimates cost from the token count. It checks whether the prompt still contains the answer.
+- **How does the language affect search?** The <a href="./research/languages.md">four-language comparison</a> checks how often the search finds the source passage. It also measures time and token use.
 
 <a href="./docs/architecture.svg"><img src="./docs/architecture.svg" alt="The file test measures index build time and search time. It checks file IDs. A separate test compares input tokens, estimated input cost and answer coverage."></a>
 
-The two tests run independently. They do not read your personal files or call an AI model.
+The tests run independently. They use generated data or the files you specify. They do not call an AI model.
 
 **Run the file search test**
 
@@ -294,15 +295,64 @@ For each mapping from 0 to 4, we also used the prefix for folder 0 in all folder
 
 </details>
 
+**Try the same search code in four languages**
+
+The <a href="./examples/multilingual.json">eight examples</a> cover English, Korean, Chinese and Japanese. Each query searches text in the same language. The analyzer does not translate the question.
+
+Run the examples with SQLite FTS5 and the Python standard library.
+
+```sh
+python3 -m passage_rank json examples/multilingual.json --analyzer pairs cjk
+```
+
+The `top1` field counts questions where the correct passage comes first. The original `pairs` method scores 1 out of 8. The `cjk` method scores 6 out of 8. It indexes individual characters and adjacent pairs for Chinese, Japanese and Korean. These examples test specific word forms and character sequences.
+
+<details>
+<summary><strong>Enable English stemming and measure input cost</strong></summary>
+
+Set up the research environment from the repository root.
+
+```sh
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements-research.txt
+.venv/bin/python -m passage_rank json examples/multilingual.json --analyzer multilingual
+```
+
+The `multilingual` method puts the correct passage first in all eight examples. It uses the same character rules as `cjk`. It also uses Snowball to match English forms such as `index` and `indexes`.
+
+Run the comparison with an English instruction.
+
+```sh
+.venv/bin/python -m language_bench json examples/multilingual.json --prompt-language en
+```
+
+- `--analyzer` selects how the program divides documents and questions into search terms. The sentence selection rules use these terms too.
+- `--prompt-language` selects the instruction in the prompt. Available values are `en`, `ko`, `ja` and `zh`.
+- `--price` sets the cost in USD per million input tokens. The default is 0.15.
+- `json` reads the specified file in SQuAD format. Each question needs a source passage and an answer with its original character offset.
+
+The first token count downloads an encoding dictionary. The benchmark does not send text to a model. The exact file search still uses literal IDs.
+
+</details>
+
 **Input cost and evidence for an answer**
 
 Each prompt contains instructions, a question, source references and selected text. A shorter prompt can save tokens. It can also lose the text that contains the answer.
 
-For example, a filter saved 50.93% of the input tokens in the KorQuAD 1.0 test. It removed the answer for 60 more questions out of 18,573. These results apply to this dataset and filter.
+We compared two ways to divide text into search terms on 34,272 questions. These percentages show how often the source passage appeared in the first five results. Each line compares `pairs` with `multilingual` on the same questions.
+
+- English · SQuAD 1.1 · 10,570 questions · 91.36% → 92.91%
+- Korean · KorQuAD 1.0 · 18,573 questions · 95.38% → 95.74%
+- Chinese · XQuAD · 1,190 questions · 12.10% → 99.08%
+- Japanese · JaQuAD · 3,939 questions · 18.91% → 95.86%
+
+The datasets have different sizes and passages. Compare the methods within each line. The original method often missed Chinese and Japanese text without spaces.
+
+Better coverage can increase input cost. With the same score filter, mean input for English increased from 537.64 to 562.31 tokens. Check `empty_results` before you compare costs. A search that finds no passages also uses fewer tokens. The <a href="./research/languages.md">measurements and commands</a> also show the effects of the filter alone.
 
 **Estimate your input cost**
 
-The estimate uses the number of questions, mean input tokens per question and price per token. The calculator uses the mean token count from the recorded test.
+The estimate uses the number of questions, mean input tokens per question and price per token. The calculator uses the original KorQuAD measurements.
 
 1. Open `research/2026-12-19.html` in a local browser.
 2. Enter the number of questions per month.
@@ -313,7 +363,7 @@ The calculator has Korean labels. The file contains the measurements. It works o
 <details>
 <summary><strong>Case study · Input cost, time and answer coverage on KorQuAD 1.0</strong></summary>
 
-This test uses 18,573 Korean questions and 10,645 passages. These measurements do not establish performance in other languages.
+This earlier test uses the `pairs` method with 18,573 Korean questions and 10,645 passages.
 
 The test compares two ways to prepare a prompt. The first uses all five passages that SQLite returns. The second uses stored scores to find passages and removes passages with low scores.
 

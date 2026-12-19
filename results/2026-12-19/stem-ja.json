@@ -1,0 +1,129 @@
+{
+  "environment": {
+    "python": "3.14.4",
+    "os": "Darwin",
+    "arch": "arm64",
+    "numpy": "2.5.5",
+    "tiktoken": "0.14.0",
+    "snowballstemmer": "3.2.1"
+  },
+  "split": "json",
+  "seed": 20261219,
+  "input_sha256": {
+    "json": "113737b96369e96eb8517704d07e9148d1baceca8562102fa746287f3e2133cb"
+  },
+  "questions": 3939,
+  "files": 1431,
+  "ranker": "fp64",
+  "prompt_language": "ja",
+  "encoding": "o200k_base",
+  "usd_per_million": 0.15,
+  "paired": {
+    "full5": {
+      "gained": 0,
+      "lost": 0
+    },
+    "gate60": {
+      "gained": 0,
+      "lost": 0
+    }
+  },
+  "baseline": {
+    "method": "cjk",
+    "index_bytes": 6005765,
+    "top1": 3242,
+    "top5": 3776,
+    "empty_results": 0,
+    "full5": {
+      "hits": 3776,
+      "tokens": 6590235,
+      "mean_tokens": 1673.073115003808,
+      "tokens_per_retained": 1745.2952860169491,
+      "estimated_input_usd": 0.98853525
+    },
+    "gate60": {
+      "hits": 3754,
+      "tokens": 3290580,
+      "mean_tokens": 835.3846153846154,
+      "tokens_per_retained": 876.553010122536,
+      "estimated_input_usd": 0.493587
+    },
+    "removed_answers": 22,
+    "tokens_saved_percent": 50.06885186947051,
+    "trials": [
+      {
+        "build_ms": 280.822417,
+        "full5_p95_ms": 0.127541,
+        "gate60_p95_ms": 0.127083,
+        "gate60_counted_p95_ms": 0.363042
+      },
+      {
+        "build_ms": 272.664,
+        "full5_p95_ms": 0.127875,
+        "gate60_p95_ms": 0.127083,
+        "gate60_counted_p95_ms": 0.360249
+      },
+      {
+        "build_ms": 274.215667,
+        "full5_p95_ms": 0.130375,
+        "gate60_p95_ms": 0.12925,
+        "gate60_counted_p95_ms": 0.363292
+      }
+    ],
+    "medians": {
+      "build_ms": 274.215667,
+      "full5_p95_ms": 0.127875,
+      "gate60_p95_ms": 0.127083,
+      "gate60_counted_p95_ms": 0.363042
+    }
+  },
+  "candidate": {
+    "method": "multilingual",
+    "index_bytes": 6005503,
+    "top1": 3242,
+    "top5": 3776,
+    "empty_results": 0,
+    "full5": {
+      "hits": 3776,
+      "tokens": 6590235,
+      "mean_tokens": 1673.073115003808,
+      "tokens_per_retained": 1745.2952860169491,
+      "estimated_input_usd": 0.98853525
+    },
+    "gate60": {
+      "hits": 3754,
+      "tokens": 3290580,
+      "mean_tokens": 835.3846153846154,
+      "tokens_per_retained": 876.553010122536,
+      "estimated_input_usd": 0.493587
+    },
+    "removed_answers": 22,
+    "tokens_saved_percent": 50.06885186947051,
+    "trials": [
+      {
+        "build_ms": 284.093667,
+        "full5_p95_ms": 0.129167,
+        "gate60_p95_ms": 0.128292,
+        "gate60_counted_p95_ms": 0.361708
+      },
+      {
+        "build_ms": 283.666292,
+        "full5_p95_ms": 0.1275,
+        "gate60_p95_ms": 0.126417,
+        "gate60_counted_p95_ms": 0.358333
+      },
+      {
+        "build_ms": 275.552958,
+        "full5_p95_ms": 0.127375,
+        "gate60_p95_ms": 0.126625,
+        "gate60_counted_p95_ms": 0.357917
+      }
+    ],
+    "medians": {
+      "build_ms": 283.666292,
+      "full5_p95_ms": 0.1275,
+      "gate60_p95_ms": 0.126625,
+      "gate60_counted_p95_ms": 0.358333
+    }
+  }
+}

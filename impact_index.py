@@ -7,9 +7,10 @@ from mmap import ACCESS_READ, mmap
 from struct import Struct
 import sys
 
-from passage_rank import features
+from text_analysis import get_analyzer
 
 HEADER = Struct("<4sIBI")
+NAME_LENGTH = Struct("<H")
 TERM = Struct("<HI")
 
 
@@ -33,10 +34,11 @@ def topk(scores, k):
 class ImpactIndex:
     """Built for a fixed corpus, with the tokenizer and single-column scoring in passage_rank."""
 
-    def __init__(self, root, precision=64):
+    def __init__(self, root, precision=64, method="pairs"):
         if precision not in (32, 64):
             raise ValueError("expected 32 or 64")
         self.precision = precision
+        self.analyzer = get_analyzer(method)
         self.path = root / f"contrib-{precision}.bin"
         self.data = None
         self.offsets = {}
@@ -48,14 +50,20 @@ class ImpactIndex:
         postings = defaultdict(lambda: array("I"))
         lengths = []
         for i, doc in enumerate(docs):
-            terms = features(doc, "pairs")
+            terms = self.analyzer.document(doc)
             lengths.append(len(terms))
             for word, tf in Counter(terms).items():
                 postings[word].extend((i, tf))
         avg = sum(lengths)/n or 1
         norms = [1.2*(1-.75+.75*length/avg) for length in lengths]
         with self.path.open("wb") as dest:
-            dest.write(HEADER.pack(b"IPW1", n, self.precision, len(postings)))
+            # IPW1 is the recorded pairs format. Other indexes store their analyzer.
+            name = self.analyzer.name.encode()
+            magic = b"IPW1" if name == b"pairs" else b"IPW2"
+            dest.write(HEADER.pack(magic, n, self.precision, len(postings)))
+            if magic == b"IPW2":
+                dest.write(NAME_LENGTH.pack(len(name)))
+                dest.write(name)
             for term, pairs in postings.items():
                 df = len(pairs)//2
                 idf = log((n-df+.5)/(df+.5))
@@ -78,12 +86,27 @@ class ImpactIndex:
         self.close()
         with self.path.open("rb") as src:
             self.data = mmap(src.fileno(), 0, access=ACCESS_READ)
+        try:
+            self._read_offsets()
+        except Exception:
+            self.close()
+            raise
+
+    def _read_offsets(self):
         magic, self.n, bits, terms = HEADER.unpack_from(self.data)
-        if magic != b"IPW1" or bits != self.precision:
+        if magic not in (b"IPW1", b"IPW2") or bits != self.precision:
             raise ValueError("wrong contribution index format")
         self.id_bytes = 2 if self.n <= 65536 else 4
         self.id_type, self.weight_type = f"<u{self.id_bytes}", f"<f{bits//8}"
         pos = HEADER.size
+        name = b"pairs"
+        if magic == b"IPW2":
+            length, = NAME_LENGTH.unpack_from(self.data, pos)
+            pos += NAME_LENGTH.size
+            name = self.data[pos:pos+length]
+            pos += length
+        if name != self.analyzer.name.encode():
+            raise ValueError("analyzer does not match the index, rebuild it or select the original analyzer")
         for _ in range(terms):
             length, df = TERM.unpack_from(self.data, pos)
             pos += TERM.size
@@ -97,7 +120,7 @@ class ImpactIndex:
     def rank(self, question, k=5):
         import numpy as np
         scores = np.zeros(self.n, dtype=np.float64)
-        for term in dict.fromkeys(features(question, "pairs")):
+        for term in dict.fromkeys(self.analyzer.query(question)):
             posting = self.offsets.get(term)
             if posting is None:
                 continue

@@ -2,38 +2,22 @@
 
 import argparse
 from collections import Counter
-from hashlib import sha256
 import json
 from math import ceil
 from pathlib import Path
 import random
-import re
 from tempfile import TemporaryDirectory
 import unicodedata
 
 from frequency_index import FrequencyIndex
 from front_index import FrontIndex
 from indexpier_bench import FOLDERS
+from qa_data import OFFICIAL, official
 from search_bench import SYNTHETIC, compare, engine
+from text_analysis import tokens
 
-OFFICIAL = {
-    "train": "40d5115879a701751781df721d901abfa736d8db5f89000f2619433f39bf2dd2",
-    "dev": "25ffeb51e6c51ec02c071b60a10188e10005c144110f0d876b26079d80a35bdf",
-}
 CONFIGS = ("bloom64", "frequent5", "frequency128", *SYNTHETIC)
 DICTIONARIES = ("adaptive", "front4", "front16", "front64", "fts-ids")
-WORD = re.compile(r"[^\W_]+")
-
-
-def tokens(text):
-    return [word.encode() for word in WORD.findall(unicodedata.normalize("NFC", text.casefold()))]
-
-
-def official(path, split):
-    data = path.read_bytes()
-    if sha256(data).hexdigest() != OFFICIAL[split]:
-        raise ValueError(f"input differs from the recorded KorQuAD 1.0 {split} file")
-    return json.loads(data)["data"]
 
 
 def select(df, question_terms, seed, per_group=60):
