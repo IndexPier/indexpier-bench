@@ -15,13 +15,13 @@ from impact_index import ImpactIndex
 from passage_rank import Ranker, examples, rank_of
 
 
-def run(folder, split, seed):
+def run(folder, split, seed, policy="gate70", order_seed=None):
     import numpy as np
     import tiktoken
     enc = tiktoken.get_encoding("o200k_base")
     enc.encode_ordinary("토큰 수 측정")
     docs, cases = examples(folder, split, seed)
-    order = random.Random(seed)
+    order = random.Random(seed if order_seed is None else order_seed)
     rows = {}
     with TemporaryDirectory() as tmp, ExitStack() as stack:
         root = Path(tmp)
@@ -37,7 +37,7 @@ def run(folder, split, seed):
                 start = perf_counter_ns()
                 engine.open()
                 reload_ns = perf_counter_ns()-start
-            rows[name] = dict(config=name, policy="gate70", build_ns=built, reopen_ns=reload_ns,
+            rows[name] = dict(config=name, policy=policy, build_ns=built, reopen_ns=reload_ns,
                               index_bytes=engine.index_bytes, input_tokens=[], retained=[],
                               query_ns=[], pack_ns=[], count_ns=[], order_differences=0,
                               packet_differences=0, rank=[], max_shared_score_delta=0.)
@@ -54,7 +54,7 @@ def run(folder, split, seed):
                 hits = engine.rank(case.question)
                 row["query_ns"].append(perf_counter_ns()-start)
                 start = perf_counter_ns()
-                prompt, ranges = packet(case.question, docs, hits, "gate70")
+                prompt, ranges = packet(case.question, docs, hits, policy)
                 row["pack_ns"].append(perf_counter_ns()-start)
                 start = perf_counter_ns()
                 size = len(enc.encode_ordinary(prompt))
@@ -84,15 +84,19 @@ def run(folder, split, seed):
                 row["max_shared_score_delta"] = max(row["max_shared_score_delta"], delta)
     for row in rows.values():
         summarize(row, row["query_ns"], .15)
-    return dict(split=split, seed=seed, files=len(docs), questions=len(cases), reference="fts5",
+    return dict(split=split, seed=seed, order_seed=seed if order_seed is None else order_seed,
+                files=len(docs), questions=len(cases), reference="fts5",
                 numpy=np.__version__, tiktoken=tiktoken.__version__, sqlite=sqlite3.sqlite_version,
                 encoding="o200k_base", usd_per_million=.15, runs=list(rows.values()))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("split", choices=("train", "dev"))
+    parser.add_argument("split", choices=("train", "dev", "reserved"))
     parser.add_argument("folder", type=Path)
     parser.add_argument("--seed", type=int, default=20261219)
+    parser.add_argument("--order-seed", type=int)
+    parser.add_argument("--policy", choices=("gate60", "gate70"), default="gate70")
     args = parser.parse_args()
-    print(json.dumps(run(args.folder, args.split, args.seed), separators=(",", ":")))
+    print(json.dumps(run(args.folder, args.split, args.seed, args.policy, args.order_seed),
+                     separators=(",", ":")))
