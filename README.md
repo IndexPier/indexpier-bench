@@ -2,116 +2,18 @@
 
 **English** · <a href="./README.ko.md">한국어</a>
 
-IndexPier Bench measures how long it takes to find passages and prepare a prompt for an AI model. It counts the input tokens and estimates their cost. It also checks whether the prompt contains a known answer.
+IndexPier Bench compares **file search time, input tokens and estimated cost** for AI applications. It runs locally.
 
-**Results for 18,573 Korean questions**
+- **When does an index save time?** The file test compares direct scans with indexed searches. The total time includes the time to build the index.
+- **How much evidence does the prompt need?** The prompt test estimates cost from the token count. It checks whether the prompt still contains the answer.
 
-The test compares two ways to prepare a prompt. The first uses all five passages that SQLite returns. The second uses stored scores to find passages and removes passages with low scores.
+<a href="./docs/architecture.svg"><img src="./docs/architecture.svg" alt="The file test measures index build time and search time. It checks file IDs. A separate test compares input tokens, estimated input cost and answer coverage."></a>
 
-- **Estimated input cost** for 10,000 questions decreased from **USD 2.59 to USD 1.27**. This example uses USD 0.15 per million input tokens without a cache discount.
-- **Time for search and prompt assembly** decreased from **13.069 ms to 0.444 ms** at the 95th percentile (P95). P95 is the value at the 95% position when you put the times in increasing order.
-- **Mean input per question** decreased from **1,726.53 to 847.16 tokens**. The filter removed 50.93% of the input tokens.
-- **Answer coverage** decreased from **95.38% to 95.05%**. The filter removed the answer for 60 more questions.
+The two tests run independently. They do not read your personal files or call an AI model.
 
-The test runs locally. It does not call an AI model or measure answer accuracy, output tokens or response time for text generation.
+**Run the file search test**
 
-**How the search works**
-
-Each question uses the same 10,645 passages from KorQuAD 1.0. BM25 gives a passage a score for the search terms that it contains. The search returns up to five passages in order of score.
-
-<a href="./docs/architecture.svg"><img src="./docs/architecture.svg" alt="SQLite FTS5 supplies the same results to full5 and gate60. Both gate60 paths use 847.16 tokens on average. Stored scores reduce P95 time from 13.065 ms to 0.444 ms."></a>
-
-**Why does the token count decrease?** `full5` keeps all five passages. `gate60` keeps a passage if its score is at least 60% of the highest score. For example, if the highest score is 10, the filter keeps scores of 6 or more.
-
-**Why does the search take less time?** SQLite FTS5 calculates scores for each question. `ImpactIndex` calculates each term's contribution to the score when it builds the index. At search time, it adds the stored values for the terms in the question. FP64 means that the index stores each value as a 64-bit number.
-
-**How does the test check coverage?** The dataset gives the location of each answer in its source passage. The test counts a question as covered if the prompt contains a complete answer at that location. The search and the filter do not use the answer locations.
-
-<details>
-<summary><strong>Measurement conditions and limits</strong></summary>
-
-**Questions.** The 18,573 questions come from 770 articles. We kept these articles out of the sample for filter selection. A separate test used 5,774 development questions and an earlier limit of 70%. The research log includes the failures from that test.
-
-**Coverage.** The search missed the source passage for 859 questions. The filter removed the source passage for another 60 questions. We counted tokens for all questions, including these failures.
-
-**Repeated text.** Eight questions had the same source text as passages in earlier tests. The sample also contained 46 repeated questions. After we removed these 54 cases, 18,519 questions remained. The filter saved 50.95% of the tokens and decreased coverage by 0.324 percentage points. The counts are in <a href="./results/2026-12-19/split-audit.json">split-audit.json</a>.
-
-**Time.** Each time in the diagram is the median of three P95 values. The timer includes search and prompt assembly. If the timer includes the time to count tokens locally, P95 decreases from 13.605 ms to 0.839 ms. Both the 32-bit and 64-bit indexes gave the same top-five order as FTS5 in all three trials.
-
-**Space.** The 64-bit index used 21.26 MB on disk. FTS5 used 8.98 MB. A separate test measured the change in resident memory (RSS) after the program opened the index and ran 300 questions. The median increase was 52.6 MiB for the 64-bit index and 6.8 MiB for FTS5.
-
-**Setup time.** The program kept the passages in memory. The passages did not change during the test. The 64-bit index took more time to build and open. After 50 to 57 questions, the estimated time savings equaled that extra time.
-
-</details>
-
-**Estimate your input cost**
-
-1. Open `research/2026-12-19.html` in a local browser.
-2. Enter the number of questions per month.
-3. Enter the price in USD per million input tokens.
-
-The calculator has Korean labels. The file contains the measurements. It works offline without an API key or access to your documents.
-
-**Check the recorded results**
-
-The check uses the Python standard library. Python 3.14 matches the test environment.
-
-Run these commands from the repository root.
-
-```sh
-mkdir -p local-results
-python3 -m research_check > local-results/summary.json
-diff -u results/2026-12-19/summary.json local-results/summary.json
-python3 -m render_report --check
-python3 -m unittest -q
-```
-
-If the summary files agree, `diff` shows no output. The next command prints `Report data verified`. The check uses the recorded values for each question to calculate differences and uncertainty intervals. It cannot recover the source text or measure the speed of your computer.
-
-<details>
-<summary><strong>How the code checks the report</strong></summary>
-
-<a href="./docs/report-flow.svg"><img src="./docs/report-flow.svg" alt="The test programs produce trial data. The offline check compares a new summary with the stored summary. The report check compares the stored summary with the HTML data."></a>
-
-- <a href="./impact_bench.py">impact_bench.py</a> compares <a href="./passage_rank.py">SQLite FTS5</a> with <a href="./impact_index.py">ImpactIndex</a>. Both use <a href="./context_bench.py">context_bench.py</a> to prepare prompts and check answer locations.
-- <a href="./search_bench.py">search_bench.py</a> and <a href="./group_bench.py">group_bench.py</a> test exact searches. They use the file generator in <a href="./indexpier_bench.py">indexpier_bench.py</a>.
-- <a href="./research_check.py">research_check.py</a> reads the recorded trials. The commands above write a new summary to `local-results/` and compare it with the <a href="./results/2026-12-19/summary.json">stored summary</a>.
-- <a href="./render_report.py">render_report.py</a> uses the stored summary to update the data in the HTML file. With `--check`, it compares the data and keeps the file unchanged.
-
-</details>
-
-<details>
-<summary><strong>Run the Korean passage test with new measurements</strong></summary>
-
-The test requires Python 3.14 with SQLite FTS5. The commands create a virtual environment and install the versions in `requirements-research.txt`. NumPy adds the stored scores. At first use, tiktoken downloads the dictionary for `o200k_base`. It uses this dictionary to count the input tokens.
-
-Run these commands from the repository root.
-
-```sh
-python3.14 -m venv .venv
-.venv/bin/python -m pip install -r requirements-research.txt
-mkdir -p local-results
-for split in train dev; do
-  file="KorQuAD_v1.0_${split}.json"
-  curl -fsSL --retry 2 "https://korquad.github.io/dataset/$file" -o "local-results/$file"
-done
-export TIKTOKEN_CACHE_DIR="$PWD/local-results/tiktoken"
-.venv/bin/python -m impact_bench reserved local-results --policy gate60 > local-results/paired.json
-.venv/bin/python -m unittest -q
-```
-
-The command writes one trial to `local-results/paired.json`. Git ignores `local-results/`. The research log gives the checksums and the commands for all three trials.
-
-LG CNS distributes KorQuAD 1.0 under CC BY-ND 2.0 KR.
-https://korquad.github.io/category/1.0_KOR.html
-
-This repository contains the test code and measurements. It excludes the source JSON files and passages. We defined a separate passage search task. We did not submit these results to the official reading comprehension competition.
-
-</details>
-
-**Find a file by its ID**
-
-This separate test creates 2,000 temporary files in 20 folders. It checks each result against the expected file IDs. It removes its temporary files when it stops. It does not search your documents.
+The default test creates 2,000 temporary files in 20 folders. Seven methods search for the same terms. The test checks each result against the expected file IDs. It removes the temporary files when it stops.
 
 The test requires Python 3.10 or later with SQLite FTS5. It uses only the standard library.
 
@@ -122,7 +24,19 @@ python3 -m indexpier_bench --trials 1 --global-percent 0
 python3 -m unittest -v
 ```
 
-**How a Bloom filter selects files**
+Each query in this example searches one folder. The output shows setup time, total time and the number of file reads.
+
+**Why setup time matters**
+
+A separate test used 100,000 files in 20 folders. Each of the 60 queries searched all folders. These times are the medians of three trials on an Apple M4.
+
+- **After setup**, SQLite FTS5 took 9.0 ms. The bit-sliced index took 41.9 ms.
+- **With setup**, SQLite FTS5 took 4,706.5 ms. The bit-sliced index took 3,581.3 ms.
+
+Each time you reuse the index, the average setup time per search decreases. The <a href="./results/macos-arm64-layouts-100k.json">trial records</a> show both times.
+
+<details>
+<summary><strong>How a bit-sliced Bloom filter selects files</strong></summary>
 
 A Bloom filter uses bits to identify files that can contain a search term. Each file has a set of bits called a signature. If a necessary bit is zero, the file cannot contain the term.
 
@@ -133,6 +47,8 @@ The bit-sliced index puts the same bit from each file in one column. The search 
 For `key552`, the filter selected three files in folder 0. Only file 552 contained the ID. Files 39 and 4106 were **false positives**. Each false positive costs one extra file read.
 
 The diagram shows six files from a separate check with 5,000 files in folder 0. It uses seed `20261219`, 64 bytes per file and six bit positions. The check is separate from the 60 timed queries.
+
+</details>
 
 **File search experiments**
 
@@ -378,9 +294,124 @@ For each mapping from 0 to 4, we also used the prefix for folder 0 in all folder
 
 </details>
 
+**Input cost and evidence for an answer**
+
+Each prompt contains instructions, a question, source references and selected text. A shorter prompt can save tokens. It can also lose the text that contains the answer.
+
+For example, a filter saved 50.93% of the input tokens in the KorQuAD 1.0 test. It removed the answer for 60 more questions out of 18,573. These results apply to this dataset and filter.
+
+**Estimate your input cost**
+
+The estimate uses the number of questions, mean input tokens per question and price per token. The calculator uses the mean token count from the recorded test.
+
+1. Open `research/2026-12-19.html` in a local browser.
+2. Enter the number of questions per month.
+3. Enter the price in USD per million input tokens.
+
+The calculator has Korean labels. The file contains the measurements. It works offline without an API key or access to your documents.
+
+<details>
+<summary><strong>Case study · Input cost, time and answer coverage on KorQuAD 1.0</strong></summary>
+
+This test uses 18,573 Korean questions and 10,645 passages. These measurements do not establish performance in other languages.
+
+The test compares two ways to prepare a prompt. The first uses all five passages that SQLite returns. The second uses stored scores to find passages and removes passages with low scores.
+
+- **Estimated input cost** for 10,000 questions decreased from **USD 2.59 to USD 1.27**. This example uses USD 0.15 per million input tokens without a cache discount.
+- **Time for search and prompt assembly** decreased from **13.069 ms to 0.444 ms** at the 95th percentile (P95). P95 is the value at the 95% position when you put the times in increasing order.
+- **Mean input per question** decreased from **1,726.53 to 847.16 tokens**. The filter removed 50.93% of the input tokens.
+- **Answer coverage** decreased from **95.38% to 95.05%**. The filter removed the answer for 60 more questions.
+
+The test does not measure answer accuracy, output tokens or the time to generate text.
+
+**How the search works**
+
+BM25 gives a passage a score for the search terms that it contains. The search returns up to five passages in order of score.
+
+<a href="./docs/prompt-cost.svg"><img src="./docs/prompt-cost.svg" alt="SQLite FTS5 supplies the same results to full5 and gate60. Both gate60 paths use 847.16 tokens on average. Stored scores reduce P95 time from 13.065 ms to 0.444 ms."></a>
+
+**Why does the token count decrease?** `full5` keeps all five passages. `gate60` keeps a passage if its score is at least 60% of the highest score. For example, if the highest score is 10, the filter keeps scores of 6 or more.
+
+**Why does the search take less time?** SQLite FTS5 calculates scores for each question. `ImpactIndex` calculates each term's contribution to the score when it builds the index. At search time, it adds the stored values for the terms in the question. FP64 means that the index stores each value as a 64-bit number.
+
+**How does the test check coverage?** The dataset gives the location of each answer in its source passage. The test counts a question as covered if the prompt contains a complete answer at that location. The search and the filter do not use the answer locations.
+
+**Measurement conditions and limits**
+
+**Questions.** The 18,573 questions come from 770 articles. We kept these articles out of the sample for filter selection. A separate test used 5,774 development questions and an earlier limit of 70%. The research log includes the failures from that test.
+
+**Coverage.** The search missed the source passage for 859 questions. The filter removed the source passage for another 60 questions. We counted tokens for all questions, including these failures.
+
+**Repeated text.** Eight questions had the same source text as passages in earlier tests. The sample also contained 46 repeated questions. After we removed these 54 cases, 18,519 questions remained. The filter saved 50.95% of the tokens and decreased coverage by 0.324 percentage points. The counts are in <a href="./results/2026-12-19/split-audit.json">split-audit.json</a>.
+
+**Time.** Each time in the diagram is the median of three P95 values. The timer includes search and prompt assembly. If the timer includes the time to count tokens locally, P95 decreases from 13.605 ms to 0.839 ms. Both the 32-bit and 64-bit indexes gave the same top-five order as FTS5 in all three trials.
+
+**Space.** The 64-bit index used 21.26 MB on disk. FTS5 used 8.98 MB. A separate test measured the change in resident memory (RSS) after the program opened the index and ran 300 questions. The median increase was 52.6 MiB for the 64-bit index and 6.8 MiB for FTS5.
+
+**Setup time.** The program kept the passages in memory. The passages did not change during the test. The 64-bit index took more time to build and open. After 50 to 57 questions, the estimated time savings equaled that extra time.
+
+</details>
+
+<details>
+<summary><strong>Run the KorQuAD 1.0 example</strong></summary>
+
+The test requires Python 3.14 with SQLite FTS5. The commands create a virtual environment and install the versions in `requirements-research.txt`. NumPy adds the stored scores. At first use, tiktoken downloads the dictionary for `o200k_base`. It uses this dictionary to count the input tokens.
+
+Run these commands from the repository root.
+
+```sh
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements-research.txt
+mkdir -p local-results
+for split in train dev; do
+  file="KorQuAD_v1.0_${split}.json"
+  curl -fsSL --retry 2 "https://korquad.github.io/dataset/$file" -o "local-results/$file"
+done
+export TIKTOKEN_CACHE_DIR="$PWD/local-results/tiktoken"
+.venv/bin/python -m impact_bench reserved local-results --policy gate60 > local-results/paired.json
+.venv/bin/python -m unittest -q
+```
+
+The command writes one trial to `local-results/paired.json`. Git ignores `local-results/`. The research log gives the checksums and the commands for all three trials.
+
+LG CNS distributes KorQuAD 1.0 under CC BY-ND 2.0 KR.
+https://korquad.github.io/category/1.0_KOR.html
+
+This repository contains the test code and measurements. It excludes the source JSON files and passages. We defined a separate passage search task. We did not submit these results to the official reading comprehension competition.
+
+</details>
+
+**Check the recorded results**
+
+The check uses the Python standard library. Python 3.14 matches the test environment.
+
+Run these commands from the repository root.
+
+```sh
+mkdir -p local-results
+python3 -m research_check > local-results/summary.json
+diff -u results/2026-12-19/summary.json local-results/summary.json
+python3 -m render_report --check
+python3 -m unittest -q
+```
+
+If the summary files agree, `diff` shows no output. The next command prints `Report data verified`. The check uses the recorded values for each question to calculate differences and uncertainty intervals. It cannot recover the source text or measure the speed of your computer.
+
+<details>
+<summary><strong>How the code checks the report</strong></summary>
+
+<a href="./docs/report-flow.svg"><img src="./docs/report-flow.svg" alt="The test programs produce trial data. The offline check compares a new summary with the stored summary. The report check compares the stored summary with the HTML data."></a>
+
+- <a href="./search_bench.py">search_bench.py</a> and <a href="./group_bench.py">group_bench.py</a> test exact searches. They use the file generator in <a href="./indexpier_bench.py">indexpier_bench.py</a>.
+- <a href="./impact_bench.py">impact_bench.py</a> compares <a href="./passage_rank.py">SQLite FTS5</a> with <a href="./impact_index.py">ImpactIndex</a>. Both use <a href="./context_bench.py">context_bench.py</a> to prepare prompts and check answer locations.
+- <a href="./research_check.py">research_check.py</a> reads the recorded trials. The commands above write a new summary to `local-results/` and compare it with the <a href="./results/2026-12-19/summary.json">stored summary</a>.
+- <a href="./render_report.py">render_report.py</a> uses the stored summary to update the data in the HTML file. With `--check`, it compares the data and keeps the file unchanged.
+
+</details>
+
 **What the tests can tell you**
 
-File search and passage search answer different questions. The file test checks exact IDs. The passage test checks whether the prompt keeps an answer.
+The file test checks exact IDs. The prompt test checks whether the selected text contains an answer. Each test uses its own data and timer.
 
 The benefit of an index depends on how often you use it. A scan of files on disk can take more time than a scan of text in memory. These results do not show a general 10,000× increase in speed.
 

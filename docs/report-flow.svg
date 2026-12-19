@@ -8,13 +8,13 @@
   <text x="792" y="37" text-anchor="end" font-size="16" font-weight="500" fill="#bce4df" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">2026-12-19</text>
   <g id="experiments">
     <rect x="22" y="81" width="376" height="90" rx="10" fill="#e4eef7" stroke="#b1cbde"/>
-    <text x="210" y="108" text-anchor="middle" font-size="19" font-weight="700" fill="#23577b">Korean passage search</text>
-    <text x="210" y="134" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">impact_bench.py</text>
-    <text x="210" y="155" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">context_bench.py</text>
+    <text x="210" y="108" text-anchor="middle" font-size="19" font-weight="700" fill="#23577b">Exact file search</text>
+    <text x="210" y="134" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">search_bench.py</text>
+    <text x="210" y="155" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">group_bench.py</text>
     <rect x="418" y="81" width="376" height="90" rx="10" fill="#e4eef7" stroke="#b1cbde"/>
-    <text x="606" y="108" text-anchor="middle" font-size="19" font-weight="700" fill="#23577b">Exact file search</text>
-    <text x="606" y="134" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">search_bench.py</text>
-    <text x="606" y="155" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">group_bench.py</text>
+    <text x="606" y="108" text-anchor="middle" font-size="19" font-weight="700" fill="#23577b">Evidence for an AI prompt</text>
+    <text x="606" y="134" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">impact_bench.py</text>
+    <text x="606" y="155" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">context_bench.py</text>
     <path d="M210 172v20M606 172v20" stroke="#63808a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="M205 187l5 5 5-5" stroke="#63808a" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="M601 187l5 5 5-5" stroke="#63808a" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>

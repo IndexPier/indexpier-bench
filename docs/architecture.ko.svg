@@ -1,53 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="816" height="462" viewBox="0 0 816 462" role="img" aria-labelledby="title desc" xml:lang="ko" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
-  <title id="title">한국어 문단 검색과 입력문 구성</title>
-  <desc id="desc">같은 질문에서 SQLite FTS5 결과로 두 입력문을 만듭니다. 하나는 상위 5개 문단을 모두 쓰고 다른 하나는 60% 기준을 적용합니다. 사전 계산한 점수로 같은 기준을 적용하면 검색 시간이 줄어듭니다.</desc>
-  <rect x="1" y="1" width="814" height="460" rx="16" fill="#f3f7f7" stroke="#cbdcde"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="816" height="426" viewBox="0 0 816 426" role="img" aria-labelledby="title desc" xml:lang="ko" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+  <title id="title">파일 검색과 AI 입력 비용을 비교하는 두 실험</title>
+  <desc id="desc">파일 검색 실험은 직접 읽기와 색인을 비교하고 파일 ID를 대조합니다. 입력문 실험은 근거를 추린 뒤 입력 비용을 추정하고 정답이 남았는지 확인합니다.</desc>
+  <rect x="1" y="1" width="814" height="424" rx="16" fill="#f3f7f7" stroke="#cbdcde"/>
   <path fill="#102c38" d="M0 16Q0 0 16 0H800Q816 0 816 16V60H0Z"/>
   <path d="M24 20h25M24 28h25M30 28v13M43 28v13M25 41h23" stroke="#66ddbc" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-  <text x="62" y="39" text-anchor="start" font-size="23" font-weight="700" fill="#ffffff">한국어 문단 검색</text>
-  <text x="792" y="37" text-anchor="end" font-size="16" font-weight="500" fill="#bce4df" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">impact_bench.py</text>
-  <g id="input">
-    <text x="408" y="96" text-anchor="middle" font-size="20" font-weight="650" fill="#102c38">KorQuAD 1.0   ·   질문 18,573개   ·   문단 10,645개</text>
-    <path d="M408 108V121M277 139V129Q277 121 285 121H661Q669 121 669 129V139" stroke="#63808a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="M272 134l5 5 5-5" stroke="#63808a" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="M664 134l5 5 5-5" stroke="#63808a" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="62" y="39" text-anchor="start" font-size="23" font-weight="700" fill="#ffffff">두 실험의 측정 구조</text>
+  <text x="792" y="37" text-anchor="end" font-size="16" font-weight="500" fill="#bce4df" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">IndexPier Bench</text>
+  <g id="files">
+    <rect x="22" y="80" width="376" height="78" rx="11" fill="#e4eef7" stroke="#b1cbde"/>
+    <path d="M46 97h10l5 5h14v21H46zM46 106h29" stroke="#23577b" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="92" y="112" text-anchor="start" font-size="21" font-weight="700" fill="#23577b">파일 검색</text>
+    <text x="92" y="139" text-anchor="start" font-size="17" font-weight="500" fill="#102c38">파일과 검색어</text>
+    <path d="M210 158v24" stroke="#23577b" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M205 177l5 5 5-5" stroke="#23577b" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="22" y="189" width="376" height="76" rx="10" fill="#fff" stroke="#cbdcde"/>
+    <text x="210" y="219" text-anchor="middle" font-size="20" font-weight="650" fill="#102c38">파일 직접 읽기 또는 색인 검색</text>
+    <text x="210" y="246" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963">SQLite FTS5  ·  블룸 필터</text>
+    <path d="M210 265v24" stroke="#23577b" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M205 284l5 5 5-5" stroke="#23577b" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="22" y="296" width="376" height="111" rx="11" fill="#fff" stroke="#b1cbde"/>
+    <text x="210" y="325" text-anchor="middle" font-size="20" font-weight="700" fill="#23577b">색인 용량과 처리 시간</text>
+    <text x="210" y="349" text-anchor="middle" font-size="16" font-weight="500" fill="#3d5963">색인 구축 시간  ·  검색 시간</text>
+    <path d="M40 362h340" stroke="#cbdcde" fill="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M44 385l5 5 10-12" stroke="#23577b" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="70" y="390" text-anchor="start" font-size="17" font-weight="600" fill="#23577b">찾은 파일의 ID가 일치하는가?</text>
   </g>
-  <g id="ranking">
-    <rect x="22" y="146" width="510" height="78" rx="10" fill="#e4eef7" stroke="#b1cbde"/>
-    <text x="277" y="177" text-anchor="middle" font-size="22" font-weight="700" fill="#23577b">SQLite FTS5</text>
-    <text x="277" y="205" text-anchor="middle" font-size="17" font-weight="500" fill="#23577b">질문을 받을 때 BM25 점수 계산</text>
-    <rect x="546" y="146" width="248" height="78" rx="10" fill="#d8f4ea" stroke="#98d4c2"/>
-    <text x="670" y="177" text-anchor="middle" font-size="21" font-weight="700" fill="#006655">ImpactIndex · FP64</text>
-    <text x="670" y="205" text-anchor="middle" font-size="17" font-weight="500" fill="#006655">미리 계산한 점수 합산</text>
-    <path d="M277 225V243M146 264V251Q146 243 154 243H400Q408 243 408 251V264" stroke="#23577b" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="M141 259l5 5 5-5" stroke="#23577b" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="M403 259l5 5 5-5" stroke="#23577b" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="M670 225V264" stroke="#006655" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="M665 259l5 5 5-5" stroke="#006655" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <g id="evidence">
+    <rect x="418" y="80" width="376" height="78" rx="11" fill="#d8f4ea" stroke="#98d4c2"/>
+    <path d="M442 97h29v21h-14l-9 7v-7h-6zM449 104h15M449 111h9" stroke="#006655" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="488" y="112" text-anchor="start" font-size="21" font-weight="700" fill="#006655">AI에 보낼 근거 선택</text>
+    <text x="488" y="139" text-anchor="start" font-size="17" font-weight="500" fill="#102c38">문서와 질문</text>
+    <path d="M606 158v24" stroke="#006655" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M601 177l5 5 5-5" stroke="#006655" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="418" y="189" width="376" height="76" rx="10" fill="#fff" stroke="#cbdcde"/>
+    <text x="606" y="219" text-anchor="middle" font-size="20" font-weight="650" fill="#102c38">근거에 점수를 매겨 선택</text>
+    <text x="606" y="246" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963">상위 5개 전체 또는 점수 기준 적용</text>
+    <path d="M606 265v24" stroke="#006655" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M601 284l5 5 5-5" stroke="#006655" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="418" y="296" width="376" height="111" rx="11" fill="#fff" stroke="#98d4c2"/>
+    <text x="606" y="325" text-anchor="middle" font-size="20" font-weight="700" fill="#006655">입력 토큰 수와 예상 비용</text>
+    <text x="606" y="349" text-anchor="middle" font-size="16" font-weight="500" fill="#3d5963">입력 토큰 수 × 토큰당 단가</text>
+    <path d="M436 362h340" stroke="#cbdcde" fill="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M440 385l5 5 10-12" stroke="#006655" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="466" y="390" text-anchor="start" font-size="17" font-weight="600" fill="#006655">입력문에 정답이 남아 있는가?</text>
   </g>
-  <g id="fts5-full">
-    <rect x="22" y="271" width="248" height="143" rx="10" fill="#ffffff" stroke="#cbdcde"/>
-    <text x="146" y="300" text-anchor="middle" font-size="19" font-weight="700" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">full5</text>
-    <text x="146" y="326" text-anchor="middle" font-size="17" font-weight="500" fill="#102c38">상위 5개 문단 전체</text>
-    <path d="M42 339h208" stroke="#cbdcde" fill="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-    <text x="146" y="369" text-anchor="middle" font-size="22" font-weight="700" fill="#23577b">1,726.53토큰</text>
-    <text x="146" y="396" text-anchor="middle" font-size="18" font-weight="600" fill="#3d5963">P95   13.069 ms</text>
-  </g>
-  <g id="fts5">
-    <rect x="284" y="271" width="248" height="143" rx="10" fill="#ffffff" stroke="#cbdcde"/>
-    <text x="408" y="300" text-anchor="middle" font-size="19" font-weight="700" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">gate60</text>
-    <text x="408" y="326" text-anchor="middle" font-size="17" font-weight="500" fill="#102c38">1위 점수의 60% 이상</text>
-    <path d="M304 339h208" stroke="#cbdcde" fill="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-    <text x="408" y="369" text-anchor="middle" font-size="22" font-weight="700" fill="#23577b">847.16토큰</text>
-    <text x="408" y="396" text-anchor="middle" font-size="18" font-weight="600" fill="#3d5963">P95   13.065 ms</text>
-  </g>
-  <g id="fp64">
-    <rect x="546" y="271" width="248" height="143" rx="10" fill="#ffffff" stroke="#8bcaba"/>
-    <text x="670" y="300" text-anchor="middle" font-size="19" font-weight="700" fill="#006655" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">gate60</text>
-    <text x="670" y="326" text-anchor="middle" font-size="17" font-weight="500" fill="#102c38">1위 점수의 60% 이상</text>
-    <path d="M566 339h208" stroke="#cbdcde" fill="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
-    <text x="670" y="369" text-anchor="middle" font-size="22" font-weight="700" fill="#006655">847.16토큰</text>
-    <text x="670" y="396" text-anchor="middle" font-size="18" font-weight="600" fill="#3d5963">P95   0.444 ms</text>
-  </g>
-  <text x="408" y="445" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963">질문당 평균 입력 토큰 수   ·   검색과 입력문 구성에 걸린 시간의 P95</text>
 </svg>
