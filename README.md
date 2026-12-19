@@ -1,5 +1,7 @@
 **IndexPier Bench**
 
+**English** · <a href="./README.ko.md">한국어</a>
+
 How much does it cost to find and send the right evidence to an AI model? IndexPier measures retrieval latency, prompt tokens, retained answer spans and index size. The experiments cover exact file search and ranked Korean passage retrieval. The two tasks use different success criteria.
 
 **Start with the Korean report**
