@@ -57,8 +57,19 @@ public final class LiveLucene implements AutoCloseable {
     private IndexSearcher searcher;
 
     public LiveLucene(String folder) throws IOException {
+        this(folder, false);
+    }
+
+    public LiveLucene(String folder, boolean readOnly) throws IOException {
         dir = FSDirectory.open(Path.of(folder));
-        writer = new IndexWriter(dir, new IndexWriterConfig().setOpenMode(IndexWriterConfig.OpenMode.CREATE));
+        if (readOnly) {
+            writer = null;
+            reader = DirectoryReader.open(dir);
+            searcher = new IndexSearcher(reader);
+            searcher.setQueryCache(null);
+        } else {
+            writer = new IndexWriter(dir, new IndexWriterConfig().setOpenMode(IndexWriterConfig.OpenMode.CREATE));
+        }
     }
 
     public void put(int id, String text, boolean replace) throws IOException {
@@ -68,6 +79,10 @@ public final class LiveLucene implements AutoCloseable {
         doc.add(new StringField("key", Integer.toString(id), Field.Store.NO));
         if (replace) writer.updateDocument(new Term("key", Integer.toString(id)), doc);
         else writer.addDocument(doc);
+    }
+
+    public void delete(int id) throws IOException {
+        writer.deleteDocuments(new Term("key", Integer.toString(id)));
     }
 
     public void refresh(boolean commit) throws IOException {

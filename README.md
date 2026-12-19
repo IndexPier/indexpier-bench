@@ -2,8 +2,9 @@
 
 **English** · <a href="./README.ko.md">한국어</a>
 
-IndexPier Bench compares **file search time, input tokens and estimated cost** for AI applications. It runs locally.
+IndexPier Bench compares **search time, memory use, input tokens and estimated cost** for AI applications. It runs locally.
 
+- **How much RAM does search use?** The <a href="./research/standalone.html">offline report</a> compares the installed engine with Lucene, Tantivy and SQLite FTS5. See <a href="./results/standalone/README.md">the measurements and commands</a> for 11 collections.
 - **When does an index save time?** The file test compares direct scans with indexed searches. The total time includes the time to build the index.
 - **How much evidence does the prompt need?** The prompt test estimates cost from the token count. It checks whether the prompt still contains the answer.
 - **How does the language affect search?** The <a href="./research/languages.md">four-language comparison</a> checks how often the search finds the source passage. It also measures time and token use.
@@ -16,6 +17,7 @@ The tests run independently. They use generated data or the files you specify. T
 
 **Results on an Apple M4**
 
+- **One million short documents** · After 768 searches, a fresh IndexPier process used 491.6 MB in editable mode and 76.4 MB in read-only mode. Lucene used 225.2 MB, Tantivy used 61.9 MB and SQLite FTS5 used 52.4 MB. A read-only export still needed the editable index. See <a href="./results/standalone/memory.csv">reader memory</a> and <a href="./results/standalone/m4/summary.csv">build costs</a>.
 - **Editable index** · For eight public collections, the Zstandard version cut total index size from 89.37 MB to 30.13 MB. A warm pass took 1.33 s instead of 1.64 s. For all 38,536 queries, the top IDs and scores matched a fresh static index in each of five states. The Korean index took longer to reopen (0.47 s versus 0.14 s).
 - **First session** · With 300 distinct terms, a new four-thread RAM index took 132 ms for Korean files and 237 ms for English files. The times include all searches. In-memory SQLite FTS5 took 531 ms and 660 ms. A ripgrep batch took 299 ms and 688 ms. The OS could reuse file data.
 - **File paths** · For 60 terms in 100,000 generated files, ripgrep took 177.78 s with one scan per term. A running IndexPier worker took 0.483 ms. This exceeds 10,000× only for some comparisons with repeated scans. With setup, the worker took 6.10 s (29.1×). One ripgrep batch took 3.20 s.
