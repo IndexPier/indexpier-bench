@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>IndexPier Bench · 문서 수정과 검색 비용</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f3;--paper:#fff;--ink:#182c31;--dim:#52666c;--rule:#dce3e0;--accent:#006d60;--pale:#e1f4ec;--warn:#a23522;--base:#688393;--track:#edf0f0}
+@media(prefers-color-scheme:dark){:root{--bg:#0f181b;--paper:#172528;--ink:#eef5f3;--dim:#b1c4c8;--rule:#35494c;--accent:#75ddc5;--pale:#1c403a;--warn:#ffa38d;--base:#93afbf;--track:#2c4044}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+main,header{width:min(1152px,94%);margin:auto}
+header,.row,.controls,.brand,.spread{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.spread{justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid var(--rule)}
+.brand{font-size:18px;font-weight:730;letter-spacing:-.5px;gap:8px}
+.brand svg{width:29px;height:29px;color:var(--accent)}
+main{padding:32px 0 50px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.23;letter-spacing:-1.3px}
+h2{font-size:19px;line-height:1.4;letter-spacing:-.5px}
+p,small,summary,label,footer{color:var(--dim);font-size:13px}
+p{margin-top:7px}
+b,strong,.accent{color:var(--accent)}
+strong{font-weight:680}
+aside{display:grid;grid-template-columns:repeat(3,1fr);margin:24px 0 30px;padding:18px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);gap:10px}
+aside>div{padding-left:24px;border-left:1px solid var(--rule)}
+aside>div:first-child{padding-left:0;border:0}
+aside output{font-size:clamp(22px,2.1vw,29px);display:block;font-weight:660;letter-spacing:-.03em;line-height:1.5}
+aside small{display:block}
+button,select,input{border:1px solid var(--rule);border-radius:8px;background:var(--paper);padding:8px 12px;color:inherit;font:inherit;min-height:38px;min-width:0;max-width:100%;font-variant-numeric:tabular-nums}
+select,button,summary{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+input{width:94px}
+#costdelta{font-size:14px;line-height:1.6;padding:12px 14px;border-radius:9px;background:var(--pale);color:var(--ink);margin-top:16px}
+button,select,input{font-size:14px;font-weight:550;color:var(--ink)}
+select:disabled{opacity:.55;cursor:default}
+#corpus{min-width:200px}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;margin:16px 0}
+section,details{background:var(--paper);border:1px solid var(--rule);padding:23px;border-radius:16px;min-width:0}
+.controls{gap:8px;margin-top:16px}
+.controls>*{flex:auto}
+.chart{display:grid;gap:17px;margin:25px 0}
+.bar{display:grid;grid-template-columns:126px minmax(50px,1fr) 96px;align-items:center;gap:14px;font-size:14px}
+.track,.fill{height:11px;background:var(--track);border-radius:3px}
+.fill{background:var(--base)}
+.own .fill{background:var(--accent)}
+.own{color:var(--accent);font-weight:630}
+.num{text-align:right;white-space:nowrap}
+.compare{display:grid;grid-template-columns:1.2fr 1fr 1fr .9fr;align-items:baseline;gap:6px;font-size:14px;border-bottom:1px solid var(--rule);padding:10px 0;text-align:right}
+.compare>span:first-child{text-align:left}
+.labels{color:var(--dim);font-size:12.5px;margin-top:7px}
+.up{color:var(--warn)}
+.down{color:var(--accent)}
+.note{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}
+.badge{border-radius:6px;padding:3px 8px;background:var(--pale);font-weight:650;font-size:12px;color:var(--accent)}
+#costrows .compare{grid-template-columns:1.2fr 1fr 1fr 1fr}
+#costrows .compare span:last-child{white-space:normal}
+footer,details{margin-top:16px}
+footer{font-size:12px}
+summary{font-weight:600;color:var(--ink);font-size:15px}
+details p{max-width:95ch}
+@media(max-width:915px){.grid{grid-template-columns:1fr}aside>div{padding-left:12px}}
+@media(max-width:650px){
+header,main{width:92%}header{padding:15px 0}main{padding-top:21px}.stamp{display:none}
+aside{grid-template-columns:1fr;gap:9px;padding:12px 0;margin:16px 0 20px}
+aside>div,aside>div:first-child{padding:0;border:0;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}
+aside>div small:last-child{grid-column:1/-1}aside output{font-size:20px}
+section,details{padding:16px;border-radius:12px}h2{font-size:18px}
+.bar{gap:6px;grid-template-columns:112px minmax(24px,1fr) 75px;font-size:12.5px}
+.compare{font-size:12.5px;gap:4px;grid-template-columns:1fr 1fr 1fr .9fr}
+#costrows .compare{grid-template-columns:1.12fr 1fr 1fr 1fr}
+.labels{font-size:11.5px}.controls{gap:6px}
+select,button,input{font-size:15px;min-height:42px;padding:7px 9px}
+#corpus{min-width:0;flex:1}#costhead label{justify-content:space-between;flex:1}#costhead .row{width:100%}
+}
+@media(max-width:365px){.compare{font-size:11.5px}.bar{grid-template-columns:104px minmax(16px,1fr) 69px;font-size:12px}.labels{font-size:11px}section{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><rect x="2" y="3" width="28" height="5" rx="1"/><rect x="5" y="11" width="5" height="18" rx="1"/><rect x="14" y="11" width="5" height="13" rx="1"/><rect x="23" y="11" width="5" height="8" rx="1"/></svg>IndexPier Bench</div>
+<div class="row"><small class="stamp">2026.12.19 · Apple M4 · 16 GB</small><button type="button" id="language">English</button></div>
+</header>
+<main>
+<h1 id="title"></h1>
+<p id="subtitle"></p>
+<aside id="overview"></aside>
+<div class="spread"><label id="pick"><span id="picklabel"></span><select id="corpus"></select></label><small id="scope"></small></div>
+<div class="grid">
+<section>
+<div class="spread"><h2 id="edithead"></h2><span id="reps" class="badge"></span></div>
+<div class="controls"><select id="measure"></select><select id="change"></select><select id="stat"></select></div>
+<div class="chart" id="bars" aria-live="polite"></div>
+<p id="editnote" class="note"></p>
+</section>
+<section>
+<div class="spread"><h2 id="indexhead"></h2><select id="codec"></select></div>
+<div id="before" aria-live="polite"></div>
+<p id="indexnote"></p>
+</section>
+</div>
+<section>
+<div class="spread" id="costhead"><h2 id="costtitle"></h2><div class="row"><select id="pool"></select><label><span id="pricehint"></span><input id="price" type="number" min="0" max="1000000" step="any" inputmode="decimal" value="1"></label></div></div>
+<p id="costdesc"></p>
+<div id="costrows" aria-live="polite"></div>
+<p id="costdelta" aria-live="polite"></p>
+<p id="costnote"></p>
+</section>
+<details><summary id="how"></summary><div id="methods"></div></details>
+<footer>IndexPier Bench &nbsp;·&nbsp; 2026.12.19 &nbsp;·&nbsp; Apple M4 &nbsp;·&nbsp; Python 3.14.4 &nbsp;·&nbsp; SQLite 3.53.0 &nbsp;·&nbsp; Lucene 10.6.1 &nbsp;·&nbsp; Tantivy 0.27.0</footer>
+</main>
+<script type="application/json" id="measurements">{"totals":{"documents":86512,"questions":38536,"states":5,"qa_questions":36182,"qa_tokens":21814121,"qa_retained":34211,"post_questions":9600,"indexes":{"static":{"build_ns":23565303791,"index_bytes":89372151,"edited_bytes":89487712,"first_ns":1658323042,"warm_ns":1640862603.5,"reopen_ns":5480229042},"zlib":{"build_ns":12240261418,"index_bytes":32461824,"edited_bytes":32653312,"first_ns":1418737583,"warm_ns":1342666166.5,"reopen_ns":2416983000},"zstd":{"build_ns":11502374247,"index_bytes":30126080,"edited_bytes":30296064,"first_ns":1411705627,"warm_ns":1325344187.0,"reopen_ns":2409631293}},"post_edit":{"zstd":{"tokens":5609472,"retained":8931},"zlib":{"tokens":5609472,"retained":8931},"fts5":{"tokens":5671795,"retained":8859},"lucene":{"tokens":5820496,"retained":8866},"lucene-nrt":{"tokens":5820496,"retained":8866},"tantivy":{"tokens":5806398,"retained":8864}}},"datasets":{"ko":{"documents":10645,"questions":18573,"k":7,"indexes":{"static":{"build_ns":4472235375,"index_bytes":22259277,"edited_bytes":22279469,"reopen_ns":135267375,"rss_delta_bytes":63864832,"first_ns":564623166,"warm_ns":564998270.5,"edit_ns":4225409958},"zlib":{"build_ns":1460713834,"index_bytes":5659648,"edited_bytes":5688320,"reopen_ns":474358625,"rss_delta_bytes":68763648,"first_ns":503401667,"warm_ns":492234437.5,"edit_ns":2060875,"write_and_32_ns":3518583,"replay_32_ns":681792},"zstd":{"build_ns":1303705000,"index_bytes":5458944,"edited_bytes":5483520,"reopen_ns":465265708,"rss_delta_bytes":69140480,"first_ns":510433292,"warm_ns":484274854.0,"edit_ns":1299125,"write_and_32_ns":3071083,"replay_32_ns":707500}},"edits":{"zstd":{"initial_bytes":5458944,"edited_bytes":5488640,"swap":{"lookup":{"median_ns":1877271.0,"p95_ns":2363084},"followup":{"median_ns":3585062.5,"p95_ns":4193542}},"extend":{"lookup":{"median_ns":1585854.0,"p95_ns":7567833},"followup":{"median_ns":3473000.0,"p95_ns":10830791}}},"zlib":{"initial_bytes":5660672,"edited_bytes":5693440,"swap":{"lookup":{"median_ns":1699333.0,"p95_ns":6278166},"followup":{"median_ns":3303958.5,"p95_ns":7836916}},"extend":{"lookup":{"median_ns":2086937.5,"p95_ns":2553125},"followup":{"median_ns":3931395.5,"p95_ns":4427458}}},"fts5":{"initial_bytes":17924096,"edited_bytes":18235392,"swap":{"lookup":{"median_ns":1441625.0,"p95_ns":2551000},"followup":{"median_ns":273275479.0,"p95_ns":316968167}},"extend":{"lookup":{"median_ns":1414000.5,"p95_ns":4352083},"followup":{"median_ns":264198437.0,"p95_ns":307703500}}},"lucene":{"initial_bytes":5206139,"edited_bytes":5306825,"swap":{"lookup":{"median_ns":20228854.5,"p95_ns":112132292},"followup":{"median_ns":31056958.5,"p95_ns":124352001}},"extend":{"lookup":{"median_ns":20019604.5,"p95_ns":43677583},"followup":{"median_ns":31665416.5,"p95_ns":69397417}}},"lucene-nrt":{"initial_bytes":5206139,"edited_bytes":5305076,"swap":{"lookup":{"median_ns":7089625.0,"p95_ns":19162292},"followup":{"median_ns":21797792.0,"p95_ns":53812417}},"extend":{"lookup":{"median_ns":6702833.5,"p95_ns":18210708},"followup":{"median_ns":22993375.0,"p95_ns":59181084}}},"tantivy":{"initial_bytes":6228720,"edited_bytes":6261022,"swap":{"lookup":{"median_ns":72525500.5,"p95_ns":76690709},"followup":{"median_ns":79519208.0,"p95_ns":83348751}},"extend":{"lookup":{"median_ns":71062708.5,"p95_ns":78799458},"followup":{"median_ns":77449228.5,"p95_ns":86050750}}}},"original":{"encoding":"o200k_base","tokens":12952719,"retained":17838},"post_edit":{"encoding":"o200k_base","tiktoken":"0.14.0","questions":1920,"results":{"lucene":{"tokens":1358415,"retained":1819},"lucene-nrt":{"tokens":1358415,"retained":1819},"tantivy":{"tokens":1356741,"retained":1819},"fts5":{"tokens":1347352,"retained":1815},"zlib":{"tokens":1357744,"retained":1840},"zstd":{"tokens":1357744,"retained":1840}}}},"en":{"documents":2067,"questions":10570,"k":7,"indexes":{"static":{"build_ns":827400584,"index_bytes":1711774,"edited_bytes":1718377,"reopen_ns":103510167,"rss_delta_bytes":46497792,"first_ns":229097500,"warm_ns":210930854.0,"edit_ns":323478792},"zlib":{"build_ns":626002500,"index_bytes":646144,"edited_bytes":662528,"reopen_ns":67866292,"rss_delta_bytes":15073280,"first_ns":171402542,"warm_ns":150502458.5,"edit_ns":1740042,"write_and_32_ns":1699209,"replay_32_ns":350208},"zstd":{"build_ns":634857333,"index_bytes":596992,"edited_bytes":611328,"reopen_ns":68730542,"rss_delta_bytes":14991360,"first_ns":166778708,"warm_ns":148657062.5,"edit_ns":1187208,"write_and_32_ns":1571708,"replay_32_ns":370333}},"edits":{"zstd":{"initial_bytes":599040,"edited_bytes":616448,"swap":{"lookup":{"median_ns":1437937.5,"p95_ns":2128000},"followup":{"median_ns":2342271.0,"p95_ns":3494792}},"extend":{"lookup":{"median_ns":1180000.0,"p95_ns":7344833},"followup":{"median_ns":2062937.5,"p95_ns":8498292}}},"zlib":{"initial_bytes":646144,"edited_bytes":666624,"swap":{"lookup":{"median_ns":1291708.5,"p95_ns":8468791},"followup":{"median_ns":2234875.0,"p95_ns":12995375}},"extend":{"lookup":{"median_ns":1422354.0,"p95_ns":2172000},"followup":{"median_ns":2323146.0,"p95_ns":3190458}}},"fts5":{"initial_bytes":786432,"edited_bytes":843776,"swap":{"lookup":{"median_ns":993396.0,"p95_ns":5889583},"followup":{"median_ns":83320917.0,"p95_ns":116105542}},"extend":{"lookup":{"median_ns":938146.0,"p95_ns":7910709},"followup":{"median_ns":82876354.5,"p95_ns":105453292}}},"lucene":{"initial_bytes":370162,"edited_bytes":411416,"swap":{"lookup":{"median_ns":20996083.5,"p95_ns":86758458},"followup":{"median_ns":37761749.5,"p95_ns":96087251}},"extend":{"lookup":{"median_ns":22245145.5,"p95_ns":76014417},"followup":{"median_ns":30495541.0,"p95_ns":93425875}}},"lucene-nrt":{"initial_bytes":370162,"edited_bytes":410739,"swap":{"lookup":{"median_ns":6998896.0,"p95_ns":24343542},"followup":{"median_ns":15255166.5,"p95_ns":51804667}},"extend":{"lookup":{"median_ns":6123666.5,"p95_ns":22274084},"followup":{"median_ns":14353896.0,"p95_ns":48669417}}},"tantivy":{"initial_bytes":477221,"edited_bytes":491195,"swap":{"lookup":{"median_ns":73625333.0,"p95_ns":90170209},"followup":{"median_ns":77140666.0,"p95_ns":94354042}},"extend":{"lookup":{"median_ns":73478667.0,"p95_ns":84006000},"followup":{"median_ns":77102896.0,"p95_ns":87404208}}}},"original":{"encoding":"o200k_base","tokens":4375203,"retained":9844},"post_edit":{"encoding":"o200k_base","tiktoken":"0.14.0","questions":1920,"results":{"lucene":{"tokens":903952,"retained":1782},"lucene-nrt":{"tokens":903952,"retained":1782},"tantivy":{"tokens":901649,"retained":1780},"fts5":{"tokens":872519,"retained":1776},"zlib":{"tokens":781478,"retained":1801},"zstd":{"tokens":781478,"retained":1801}}}},"zh":{"documents":240,"questions":1190,"k":7,"indexes":{"static":{"build_ns":139301416,"index_bytes":665582,"edited_bytes":698319,"reopen_ns":59011792,"rss_delta_bytes":20742144,"first_ns":12750417,"warm_ns":11493708.0,"edit_ns":102777250},"zlib":{"build_ns":24289875,"index_bytes":87040,"edited_bytes":109568,"reopen_ns":29463709,"rss_delta_bytes":11403264,"first_ns":9015125,"warm_ns":7796895.5,"edit_ns":1116292,"write_and_32_ns":1234041,"replay_32_ns":193584},"zstd":{"build_ns":21156750,"index_bytes":90112,"edited_bytes":112640,"reopen_ns":29725208,"rss_delta_bytes":11452416,"first_ns":9482750,"warm_ns":7800875.0,"edit_ns":902792,"write_and_32_ns":1001333,"replay_32_ns":198250}},"edits":{"zstd":{"initial_bytes":91136,"edited_bytes":113664,"swap":{"lookup":{"median_ns":910875.0,"p95_ns":1118375},"followup":{"median_ns":1369479.0,"p95_ns":2768458}},"extend":{"lookup":{"median_ns":1030812.0,"p95_ns":7270959},"followup":{"median_ns":1480041.5,"p95_ns":7755250}}},"zlib":{"initial_bytes":88064,"edited_bytes":108544,"swap":{"lookup":{"median_ns":1246062.0,"p95_ns":2059000},"followup":{"median_ns":1718792.0,"p95_ns":2590000}},"extend":{"lookup":{"median_ns":1385521.5,"p95_ns":1645750},"followup":{"median_ns":1846416.5,"p95_ns":2150958}}},"fts5":{"initial_bytes":417792,"edited_bytes":618496,"swap":{"lookup":{"median_ns":974292.0,"p95_ns":1993125},"followup":{"median_ns":16374750.0,"p95_ns":25059001}},"extend":{"lookup":{"median_ns":1054770.5,"p95_ns":7343750},"followup":{"median_ns":17235562.0,"p95_ns":27931750}}},"lucene":{"initial_bytes":226601,"edited_bytes":267365,"swap":{"lookup":{"median_ns":19865937.5,"p95_ns":94538208},"followup":{"median_ns":24419146.0,"p95_ns":99670250}},"extend":{"lookup":{"median_ns":20627708.0,"p95_ns":87843833},"followup":{"median_ns":30165083.0,"p95_ns":99578125}}},"lucene-nrt":{"initial_bytes":226601,"edited_bytes":493450,"swap":{"lookup":{"median_ns":6578125.0,"p95_ns":26318333},"followup":{"median_ns":12099958.0,"p95_ns":36176417}},"extend":{"lookup":{"median_ns":6334729.5,"p95_ns":20874167},"followup":{"median_ns":27477937.5,"p95_ns":42505251}}},"tantivy":{"initial_bytes":321778,"edited_bytes":354720,"swap":{"lookup":{"median_ns":70426208.5,"p95_ns":80678042},"followup":{"median_ns":72753541.0,"p95_ns":83455625}},"extend":{"lookup":{"median_ns":70314020.5,"p95_ns":77284500},"followup":{"median_ns":73056708.0,"p95_ns":79412042}}}},"original":{"encoding":"o200k_base","tokens":383853,"retained":1172},"post_edit":{"encoding":"o200k_base","tiktoken":"0.14.0","questions":1920,"results":{"lucene":{"tokens":688961,"retained":1878},"lucene-nrt":{"tokens":688961,"retained":1878},"tantivy":{"tokens":689574,"retained":1878},"fts5":{"tokens":684007,"retained":1878},"zlib":{"tokens":693081,"retained":1882},"zstd":{"tokens":693081,"retained":1882}}}},"ja":{"documents":1431,"questions":3939,"k":7,"indexes":{"static":{"build_ns":596475500,"index_bytes":3983129,"edited_bytes":4014011,"reopen_ns":90795417,"rss_delta_bytes":30818304,"first_ns":92979584,"warm_ns":98038083.5,"edit_ns":585269542},"zlib":{"build_ns":138236042,"index_bytes":646144,"edited_bytes":673792,"reopen_ns":85464292,"rss_delta_bytes":25559040,"first_ns":75292542,"warm_ns":72956188.0,"edit_ns":1768708,"write_and_32_ns":2699667,"replay_32_ns":495625},"zstd":{"build_ns":119276791,"index_bytes":621568,"edited_bytes":648192,"reopen_ns":85661875,"rss_delta_bytes":25526272,"first_ns":74637542,"warm_ns":72886646.0,"edit_ns":1249000,"write_and_32_ns":2398875,"replay_32_ns":514542}},"edits":{"zstd":{"initial_bytes":621568,"edited_bytes":651264,"swap":{"lookup":{"median_ns":1545875.0,"p95_ns":2345459},"followup":{"median_ns":2702583.5,"p95_ns":3687709}},"extend":{"lookup":{"median_ns":1358895.5,"p95_ns":6430334},"followup":{"median_ns":2853208.0,"p95_ns":8612834}}},"zlib":{"initial_bytes":647168,"edited_bytes":674816,"swap":{"lookup":{"median_ns":1537354.5,"p95_ns":6272750},"followup":{"median_ns":2749229.0,"p95_ns":7625000}},"extend":{"lookup":{"median_ns":1755354.0,"p95_ns":2390291},"followup":{"median_ns":3155396.0,"p95_ns":4128124}}},"fts5":{"initial_bytes":2945024,"edited_bytes":3280896,"swap":{"lookup":{"median_ns":1361541.5,"p95_ns":6708500},"followup":{"median_ns":86315000.0,"p95_ns":111659958}},"extend":{"lookup":{"median_ns":1250833.5,"p95_ns":5404250},"followup":{"median_ns":87779874.5,"p95_ns":100212833}}},"lucene":{"initial_bytes":1149832,"edited_bytes":1281029,"swap":{"lookup":{"median_ns":19416187.5,"p95_ns":112963875},"followup":{"median_ns":31923250.5,"p95_ns":149107625}},"extend":{"lookup":{"median_ns":20752479.5,"p95_ns":57378166},"followup":{"median_ns":48607855.0,"p95_ns":72137749}}},"lucene-nrt":{"initial_bytes":1149832,"edited_bytes":1280344,"swap":{"lookup":{"median_ns":6961041.5,"p95_ns":21910916},"followup":{"median_ns":37769208.0,"p95_ns":47477792}},"extend":{"lookup":{"median_ns":6690625.0,"p95_ns":21538375},"followup":{"median_ns":18943813.0,"p95_ns":51878667}}},"tantivy":{"initial_bytes":1534702,"edited_bytes":1568333,"swap":{"lookup":{"median_ns":70270083.5,"p95_ns":77491834},"followup":{"median_ns":75287354.0,"p95_ns":82726209}},"extend":{"lookup":{"median_ns":69585312.5,"p95_ns":83334875},"followup":{"median_ns":74617313.0,"p95_ns":89085959}}}},"original":{"encoding":"o200k_base","tokens":2808303,"retained":3786},"post_edit":{"encoding":"o200k_base","tiktoken":"0.14.0","questions":1920,"results":{"lucene":{"tokens":1383233,"retained":1823},"lucene-nrt":{"tokens":1383233,"retained":1823},"tantivy":{"tokens":1383209,"retained":1823},"fts5":{"tokens":1357994,"retained":1823},"zlib":{"tokens":1376975,"retained":1841},"zstd":{"tokens":1376975,"retained":1841}}}},"es":{"documents":634,"questions":1910,"k":7,"indexes":{"static":{"build_ns":505892125,"index_bytes":986457,"edited_bytes":992878,"reopen_ns":80224791,"rss_delta_bytes":34832384,"first_ns":44334667,"warm_ns":29964000.0,"edit_ns":199658833},"zlib":{"build_ns":415932292,"index_bytes":370688,"edited_bytes":397312,"reopen_ns":51377833,"rss_delta_bytes":12959744,"first_ns":34784208,"warm_ns":22657937.5,"edit_ns":2032750,"write_and_32_ns":2039500,"replay_32_ns":323417},"zstd":{"build_ns":406040416,"index_bytes":339968,"edited_bytes":361472,"reopen_ns":51754042,"rss_delta_bytes":13205504,"first_ns":35700084,"warm_ns":22812958.5,"edit_ns":1242084,"write_and_32_ns":1678458,"replay_32_ns":336375}},"edits":{"zstd":{"initial_bytes":339968,"edited_bytes":361472,"swap":{"lookup":{"median_ns":1367770.5,"p95_ns":2333791},"followup":{"median_ns":2076979.0,"p95_ns":3037624}},"extend":{"lookup":{"median_ns":1425812.5,"p95_ns":6383000},"followup":{"median_ns":2155104.0,"p95_ns":7089375}}},"zlib":{"initial_bytes":370688,"edited_bytes":397312,"swap":{"lookup":{"median_ns":1827458.0,"p95_ns":7461083},"followup":{"median_ns":2567083.5,"p95_ns":12036376}},"extend":{"lookup":{"median_ns":1937417.0,"p95_ns":2428583},"followup":{"median_ns":2638937.0,"p95_ns":3157750}}},"fts5":{"initial_bytes":483328,"edited_bytes":589824,"swap":{"lookup":{"median_ns":1062937.5,"p95_ns":1813000},"followup":{"median_ns":35170166.5,"p95_ns":42569750}},"extend":{"lookup":{"median_ns":989145.5,"p95_ns":6287459},"followup":{"median_ns":38024333.5,"p95_ns":48015625}}},"lucene":{"initial_bytes":276990,"edited_bytes":335276,"swap":{"lookup":{"median_ns":20160438.0,"p95_ns":62466875},"followup":{"median_ns":36170937.5,"p95_ns":67008875}},"extend":{"lookup":{"median_ns":21097187.0,"p95_ns":68034042},"followup":{"median_ns":26218728.5,"p95_ns":93371750}}},"lucene-nrt":{"initial_bytes":276990,"edited_bytes":334783,"swap":{"lookup":{"median_ns":6591958.0,"p95_ns":20999583},"followup":{"median_ns":14281146.0,"p95_ns":55317001}},"extend":{"lookup":{"median_ns":6136854.0,"p95_ns":16043167},"followup":{"median_ns":11512208.0,"p95_ns":45698292}}},"tantivy":{"initial_bytes":322511,"edited_bytes":336422,"swap":{"lookup":{"median_ns":70834438.0,"p95_ns":85652875},"followup":{"median_ns":73900084.0,"p95_ns":87789416}},"extend":{"lookup":{"median_ns":70497271.5,"p95_ns":80955292},"followup":{"median_ns":73250271.0,"p95_ns":84244042}}}},"original":{"encoding":"o200k_base","tokens":1294043,"retained":1571},"post_edit":{"encoding":"o200k_base","tiktoken":"0.14.0","questions":1920,"results":{"lucene":{"tokens":1485935,"retained":1564},"lucene-nrt":{"tokens":1485935,"retained":1564},"tantivy":{"tokens":1475225,"retained":1564},"fts5":{"tokens":1409923,"retained":1567},"zlib":{"tokens":1400194,"retained":1567},"zstd":{"tokens":1400194,"retained":1567}}}},"scifact":{"documents":5183,"questions":300,"k":11,"indexes":{"static":{"build_ns":1977563333,"index_bytes":6288174,"edited_bytes":6293937,"reopen_ns":352420875,"rss_delta_bytes":128270336,"first_ns":17149750,"warm_ns":11287292.0,"edit_ns":1375574250},"zlib":{"build_ns":1403076333,"index_bytes":2814976,"edited_bytes":2840576,"reopen_ns":206653250,"rss_delta_bytes":31440896,"first_ns":14814166,"warm_ns":8462041.5,"edit_ns":2568875,"write_and_32_ns":3068458,"replay_32_ns":689250},"zstd":{"build_ns":1338520458,"index_bytes":2583552,"edited_bytes":2604032,"reopen_ns":202935167,"rss_delta_bytes":31653888,"first_ns":14918584,"warm_ns":8347833.0,"edit_ns":1392083,"write_and_32_ns":2809625,"replay_32_ns":714291}},"edits":{"zstd":{"initial_bytes":2584576,"edited_bytes":2605056,"swap":{"lookup":{"median_ns":1933812.5,"p95_ns":2199834},"followup":{"median_ns":3550437.0,"p95_ns":4057291}},"extend":{"lookup":{"median_ns":1523000.0,"p95_ns":7020958},"followup":{"median_ns":3308458.5,"p95_ns":8844083}}},"zlib":{"initial_bytes":2814976,"edited_bytes":2837504,"swap":{"lookup":{"median_ns":1647458.5,"p95_ns":7142250},"followup":{"median_ns":3060583.5,"p95_ns":8853125}},"extend":{"lookup":{"median_ns":1946583.5,"p95_ns":2501084},"followup":{"median_ns":3652500.5,"p95_ns":4498501}}},"fts5":{"initial_bytes":2981888,"edited_bytes":3084288,"swap":{"lookup":{"median_ns":1053271.0,"p95_ns":1751041},"followup":{"median_ns":252311105.0,"p95_ns":279933084}},"extend":{"lookup":{"median_ns":1130667.0,"p95_ns":3856208},"followup":{"median_ns":259549104.0,"p95_ns":296182167}}},"lucene":{"initial_bytes":1072413,"edited_bytes":1120553,"swap":{"lookup":{"median_ns":19531771.0,"p95_ns":81586625},"followup":{"median_ns":28779625.5,"p95_ns":86955750}},"extend":{"lookup":{"median_ns":20828229.0,"p95_ns":33087792},"followup":{"median_ns":34530333.0,"p95_ns":75061250}}},"lucene-nrt":{"initial_bytes":1072413,"edited_bytes":1119492,"swap":{"lookup":{"median_ns":6616396.0,"p95_ns":17719709},"followup":{"median_ns":16075875.5,"p95_ns":59524709}},"extend":{"lookup":{"median_ns":6324667.0,"p95_ns":16309750},"followup":{"median_ns":22724646.5,"p95_ns":61812750}}},"tantivy":{"initial_bytes":1259754,"edited_bytes":1275842,"swap":{"lookup":{"median_ns":71569187.5,"p95_ns":80051208},"followup":{"median_ns":77556791.5,"p95_ns":85258750}},"extend":{"lookup":{"median_ns":71291625.5,"p95_ns":75049334},"followup":{"median_ns":77152584.0,"p95_ns":80677209}}}}},"arguana":{"documents":8674,"questions":1406,"k":11,"indexes":{"static":{"build_ns":2593475708,"index_bytes":8576328,"edited_bytes":8582441,"reopen_ns":551214459,"rss_delta_bytes":158072832,"first_ns":585063792,"warm_ns":605900875.0,"edit_ns":1882728625},"zlib":{"build_ns":1654270667,"index_bytes":3384320,"edited_bytes":3407872,"reopen_ns":245734541,"rss_delta_bytes":37240832,"first_ns":491742583,"warm_ns":482604270.5,"edit_ns":2020417,"write_and_32_ns":18008917,"replay_32_ns":9644250},"zstd":{"build_ns":1594421333,"index_bytes":3083264,"edited_bytes":3103744,"reopen_ns":249686292,"rss_delta_bytes":36913152,"first_ns":483130542,"warm_ns":474981124.5,"edit_ns":1231084,"write_and_32_ns":17290833,"replay_32_ns":9694958}},"edits":{"zstd":{"initial_bytes":3083264,"edited_bytes":3106816,"swap":{"lookup":{"median_ns":2991271.0,"p95_ns":3406250},"followup":{"median_ns":18041584.0,"p95_ns":20785291}},"extend":{"lookup":{"median_ns":1986645.5,"p95_ns":2500625},"followup":{"median_ns":18191792.0,"p95_ns":19718083}}},"zlib":{"initial_bytes":3384320,"edited_bytes":3404800,"swap":{"lookup":{"median_ns":1864667.0,"p95_ns":2464208},"followup":{"median_ns":16548854.5,"p95_ns":19259666}},"extend":{"lookup":{"median_ns":2795770.5,"p95_ns":3841375},"followup":{"median_ns":17280458.5,"p95_ns":21214541}}},"fts5":{"initial_bytes":3923968,"edited_bytes":4014080,"swap":{"lookup":{"median_ns":1432979.5,"p95_ns":2253333},"followup":{"median_ns":5216716938.0,"p95_ns":5914755917}},"extend":{"lookup":{"median_ns":1296979.5,"p95_ns":1809541},"followup":{"median_ns":5275834792.0,"p95_ns":5864031083}}},"lucene":{"initial_bytes":1384224,"edited_bytes":1427574,"swap":{"lookup":{"median_ns":21417229.5,"p95_ns":31030167},"followup":{"median_ns":102196687.5,"p95_ns":151267958}},"extend":{"lookup":{"median_ns":25000312.5,"p95_ns":60323667},"followup":{"median_ns":141346896.0,"p95_ns":166385917}}},"lucene-nrt":{"initial_bytes":1384224,"edited_bytes":1426073,"swap":{"lookup":{"median_ns":7068041.5,"p95_ns":18285333},"followup":{"median_ns":119312771.0,"p95_ns":168681583}},"extend":{"lookup":{"median_ns":7384041.5,"p95_ns":17915417},"followup":{"median_ns":85048833.0,"p95_ns":104383417}}},"tantivy":{"initial_bytes":1629492,"edited_bytes":1646510,"swap":{"lookup":{"median_ns":75149041.5,"p95_ns":78356250},"followup":{"median_ns":116596084.0,"p95_ns":129027374}},"extend":{"lookup":{"median_ns":72472666.5,"p95_ns":89397791},"followup":{"median_ns":114656750.0,"p95_ns":133850583}}}}},"fiqa":{"documents":57638,"questions":648,"k":11,"indexes":{"static":{"build_ns":12452959750,"index_bytes":44901430,"edited_bytes":44908280,"reopen_ns":4107784166,"rss_delta_bytes":693649408,"first_ns":112324166,"warm_ns":108249520.5,"edit_ns":11876581583},"zlib":{"build_ns":6517739875,"index_bytes":18852864,"edited_bytes":18873344,"reopen_ns":1256064458,"rss_delta_bytes":153321472,"first_ns":118284750,"warm_ns":105451937.5,"edit_ns":2047125,"write_and_32_ns":12036625,"replay_32_ns":4774250},"zstd":{"build_ns":6084396166,"index_bytes":17351680,"edited_bytes":17371136,"reopen_ns":1255872459,"rss_delta_bytes":154648576,"first_ns":116624125,"warm_ns":105582833.5,"edit_ns":1336375,"write_and_32_ns":11837875,"replay_32_ns":4698500}},"edits":{"zstd":{"initial_bytes":17351680,"edited_bytes":17372160,"swap":{"lookup":{"median_ns":2494354.0,"p95_ns":3656250},"followup":{"median_ns":9502271.0,"p95_ns":10520792}},"extend":{"lookup":{"median_ns":2318270.5,"p95_ns":5956208},"followup":{"median_ns":11850312.0,"p95_ns":15347416}}},"zlib":{"initial_bytes":18853888,"edited_bytes":18868224,"swap":{"lookup":{"median_ns":1796083.5,"p95_ns":7056333},"followup":{"median_ns":8518375.0,"p95_ns":13782125}},"extend":{"lookup":{"median_ns":2440625.0,"p95_ns":3735292},"followup":{"median_ns":12216354.0,"p95_ns":13469667}}},"fts5":{"initial_bytes":20652032,"edited_bytes":20754432,"swap":{"lookup":{"median_ns":1103354.0,"p95_ns":1880666},"followup":{"median_ns":1967137563.0,"p95_ns":2264131542}},"extend":{"lookup":{"median_ns":1126937.5,"p95_ns":2787333},"followup":{"median_ns":1990309084.0,"p95_ns":2263580583}}},"lucene":{"initial_bytes":6925575,"edited_bytes":6968957,"swap":{"lookup":{"median_ns":19100479.0,"p95_ns":28580792},"followup":{"median_ns":41669458.0,"p95_ns":126026207}},"extend":{"lookup":{"median_ns":22965729.0,"p95_ns":32660209},"followup":{"median_ns":42082479.0,"p95_ns":116553834}}},"lucene-nrt":{"initial_bytes":6925575,"edited_bytes":6961336,"swap":{"lookup":{"median_ns":7021604.5,"p95_ns":35891000},"followup":{"median_ns":28033979.5,"p95_ns":102562292}},"extend":{"lookup":{"median_ns":6491604.5,"p95_ns":18627667},"followup":{"median_ns":25969229.5,"p95_ns":110389750}}},"tantivy":{"initial_bytes":7760625,"edited_bytes":7803238,"swap":{"lookup":{"median_ns":72123791.5,"p95_ns":74991958},"followup":{"median_ns":102575416.5,"p95_ns":107710625}},"extend":{"lookup":{"median_ns":70817125.0,"p95_ns":75076375},"followup":{"median_ns":101041896.5,"p95_ns":105395875}}}}}}}</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const {datasets,totals}=JSON.parse(el("measurements").textContent);
+const names={ko:"KorQuAD",en:"SQuAD",zh:"XQuAD",ja:"JaQuAD",es:"SQAC",fiqa:"FiQA",arguana:"ArguAna",scifact:"SciFact"};
+const langs={ko:["한국어","Korean"],en:["영어","English"],zh:["중국어","Chinese"],ja:["일본어","Japanese"],es:["스페인어","Spanish"]};
+const display={zstd:"IndexPier · Zstd",zlib:"IndexPier · zlib",fts5:"SQLite FTS5",lucene:"Lucene","lucene-nrt":"Lucene NRT",tantivy:"Tantivy"};
+const tr=(a,b)=>document.documentElement.lang==="ko"?a:b;
+const fmt=n=>n.toLocaleString("en-US");
+const sec=n=>(n/1e9).toFixed(3)+" s";
+const mb=n=>(n/1e6).toFixed(2)+" MB";
+const ms=n=>(n/1e6).toFixed(n>=1e8?1:2)+" ms";
+const shortTime=n=>n>=1e9?sec(n):ms(n);
+const set=(id,s)=>el(id).textContent=s;
+function choices(id,label,items,initial){
+ const node=el(id), old=node.value || initial;
+ node.setAttribute("aria-label",label);
+ node.replaceChildren(...Object.entries(items).map(([v,text])=>new Option(text,v)));
+ node.value=old in items?old:initial;
+}
+function row(items,more=""){
+ return '<div class="compare '+more+'">'+items.map(v=>"<span>"+v+"</span>").join("")+"</div>";
+}
+function setup(){
+ const ko=document.documentElement.lang==="ko";
+ set("language",tr("English","한국어"));
+ set("title",tr("한 문단을 고친 뒤, 언제 검색할 수 있을까?","How soon can you find an edited passage?"));
+ document.title="IndexPier Bench · "+el("title").textContent;
+ set("subtitle",tr("공개 자료 8종의 문서 "+fmt(totals.documents)+"개로 비교했습니다. 아래 세 수치는 기존 고정 색인과 수정 가능한 Zstandard 색인을 비교한 합계입니다.",
+ "Eight public collections, "+fmt(totals.documents)+" documents. The totals compare the static IndexPier index with its editable Zstandard version."));
+ const a=totals.indexes.static,b=totals.indexes.zstd;
+ const card=(title,value,detail)=>'<div><small>'+title+'</small><output>'+value+'</output><small>'+detail+'</small></div>';
+ const pct=(v,w)=>(100*(1-w/v)).toFixed(1)+"%";
+ el("overview").innerHTML=card(tr("초기 색인 크기","Initial index size"),mb(b.index_bytes),tr(mb(a.index_bytes)+"에서 "+pct(a.index_bytes,b.index_bytes)+" 감소","Down "+pct(a.index_bytes,b.index_bytes)+" from "+mb(a.index_bytes)))
+ +card(tr("색인 구축 시간","Build time"),sec(b.build_ns),tr(sec(a.build_ns)+"에서 "+pct(a.build_ns,b.build_ns)+" 단축","Down "+pct(a.build_ns,b.build_ns)+" from "+sec(a.build_ns)))
+ +card(tr("순위와 점수가 일치한 질문","Identical ranks and scores"),fmt(totals.questions)+" / "+fmt(totals.questions),tr("원본과 수정·재시작 등 5개 상태에서 각각 대조","Checked at each of five index states"));
+ set("picklabel",tr("평가 자료","Dataset"));
+ choices("corpus",tr("평가 자료","Dataset"),Object.fromEntries(Object.keys(datasets).map(k=>[k,names[k]+(langs[k]?" · "+langs[k][ko?0:1]:" · BEIR")])),"ko");
+ set("edithead",tr("검색 엔진별 비교","Search engines"));
+ choices("measure",tr("측정 항목","Measure"),{lookup:tr("수정 후 첫 검색","Edit to first hit"),followup:tr("실제 질문 32개까지","Plus 32 real queries"),initial_bytes:tr("수정 전 용량","Size before edits"),edited_bytes:tr("수정 후 용량","Size after edits")},"lookup");
+ choices("change",tr("수정 방식","Edit type"),{swap:tr("단어 교체","Swap a term"),extend:tr("길이 증가","Extend text")},"swap");
+ choices("stat",tr("통계","Statistic"),{median_ns:tr("중앙값","Median"),p95_ns:"P95"},"median_ns");
+ choices("codec",tr("압축 방식","Codec"),{zstd:"Zstandard",zlib:"zlib"},"zstd");
+ set("indexhead",tr("IndexPier 색인 비교","IndexPier indexes"));
+ set("pricehint",tr("100만 입력 토큰당 USD","USD per 1M input tokens"));
+ set("costtitle",tr("입력 비용과 정답 근거","Input cost and answer coverage"));
+ set("how",tr("실험 조건과 해석","Test conditions and limits"));
+ draw();
+}
+function draw(){
+ const key=el("corpus").value, r=datasets[key],metric=el("measure").value;
+ const isSize=metric.endsWith("_bytes"), type=el("change").value, stat=el("stat").value;
+ set("scope",tr("문서 "+fmt(r.documents)+"개 · 전체 질문 "+fmt(r.questions)+"개 · 상위 "+r.k+"개 대조",
+ fmt(r.documents)+" documents · "+fmt(r.questions)+" questions · Top "+r.k+" checked"));
+ for(const name of ["stat","change"])el(name).disabled=isSize;
+ set("reps",isSize?tr("파일 바이트","File bytes"):tr("방식별 30회","30 trials each"));
+ const bars=Object.entries(r.edits).map(([id,e])=>[id,isSize?e[metric]:e[type][metric][stat]]).sort((a,b)=>a[1]-b[1]);
+ const max=bars[bars.length-1][1];
+ el("bars").innerHTML=bars.map(([id,v])=>'<div class="bar '+(id.startsWith("z")?"own":"")+'"><span>'+display[id]+'</span><div class="track" aria-hidden="true"><div class="fill" style="width:'+v/max*100+'%"></div></div><span class="num">'+(isSize?mb(v):ms(v))+'</span></div>').join("");
+ const note=isSize?tr("표식 60개가 있는 색인 폴더의 파일 크기입니다. 병합 시점에 따라 달라지며 NRT의 미저장 변경은 RAM에 남을 수 있습니다.","File sizes with 60 markers. Merges can change sizes. Uncommitted NRT data can remain in RAM."):
+ tr("수정부터 새 표식의 문서 번호를 찾을 때까지 측정했습니다. Lucene NRT는 변경을 디스크에 확정하기 전에 조회합니다.","Time runs from one edit to retrieval of its new marker. Lucene NRT refreshes the reader without a commit.");
+ set("editnote",note+(metric==="followup"?tr(" 이후 32개 질문의 검색 시간도 합산했습니다. 엔진마다 점수 계산법이 다릅니다."," Includes the next 32 searches. Scoring differs by engine."):""));
+ const a=r.indexes.static,b=r.indexes[el("codec").value];
+ const rows=[
+  [tr("색인 용량","Storage"),"index_bytes",mb],
+  [tr("처음 구축","Build"),"build_ns",sec],
+  [tr("다시 열기","Reopen"),"reopen_ns",shortTime],
+  [tr("반복 검색","Warm pass"),"warm_ns",shortTime],
+  [tr("메모리 증가","RSS delta"),"rss_delta_bytes",mb],
+  [tr("1건 수정","One edit"),"edit_ns",shortTime]];
+ el("before").innerHTML=row([tr("측정 항목","Metric"),tr("고정","Static"),tr("수정 가능","Live"),tr("변화","Change")],"labels")+rows.map(([label,metric,f])=>{
+ const delta=100*(b[metric]/a[metric]-1), detail=metric==="edit_ns"?(a[metric]/b[metric]).toLocaleString("en-US",{maximumFractionDigits:1})+"×":(delta>0?"+":"")+delta.toFixed(1)+"%";
+ return row([label,f(a[metric]),f(b[metric]),'<span class="'+(delta<=0?"down":"up")+'">'+detail+'</span>']);
+ }).join("");
+ set("indexnote",tr("별도 실험입니다. 한 건을 수정한 뒤 새 표식을 찾을 때까지 기존 방식은 전체를 다시 만들고 새 방식은 바뀐 부분만 저장했습니다. 반복 검색은 전체 질문 1회분입니다.",
+ "Separate test. One edit includes a full rebuild for the static index or a partial update for the live index, then a lookup. A warm pass covers every query."));
+ choices("pool",tr("입력 평가 범위","QA sample"),r.post_edit?{one:names[key],all:tr("5개 언어 합계","All five languages")}:{all:tr("5개 언어 합계","All five languages")},r.post_edit?"one":"all");
+ const all=el("pool").value==="all";
+ const qa=all?totals.post_edit:r.post_edit.results, n=all?totals.post_questions:r.post_edit.questions;
+ const price=el("price").valueAsNumber, valid=el("price").checkValidity()&&Number.isFinite(price);
+ set("costdesc",tr("수정 직후의 질문 "+fmt(n)+"건입니다. 같은 질문이 여러 번 뽑힐 수 있습니다. 단가는 예시이며 모델을 호출하지 않았습니다.",
+ fmt(n)+" post-edit queries. Questions can repeat across edits. The example rate estimates input cost. No model ran."));
+ const dollar=x=>valid?"$"+(price*x/1e6).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:3}):"—";
+ el("costrows").innerHTML=row([tr("검색기","Engine"),tr("입력 토큰","Tokens"),tr("예상 비용","Est. USD"),tr("정답 포함","Covered")],"labels")+["zstd","fts5","lucene","tantivy"].map(id=>{
+ const values=qa[id];
+ return row([id==="zstd"?"IndexPier":display[id],fmt(values.tokens),dollar(values.tokens),fmt(values.retained)+" / "+fmt(n)],id==="zstd"?"own":"");
+ }).join("");
+ const savings=qa.lucene.tokens-qa.zstd.tokens;
+ const deltaHits=qa.zstd.retained-qa.lucene.retained;
+ const rate=(Math.abs(savings)*100/qa.lucene.tokens).toFixed(2)+"%";
+ const direction=savings>0?tr("적고","fewer"):tr("많고","more");
+ const verdict=deltaHits===0?tr("정답 포함 횟수는 같습니다.","the same coverage."):tr("정답 포함 횟수는 "+fmt(Math.abs(deltaHits))+"건 "+(deltaHits>0?"많습니다.":"적습니다."),fmt(Math.abs(deltaHits))+(deltaHits>0?" more":" fewer")+" prompts with a complete answer span.");
+ set("costdelta",tr("Lucene과 비교하면 IndexPier의 입력 토큰이 "+rate+" "+direction+" "+verdict,"Compared with Lucene, IndexPier used "+rate+" "+direction+" input tokens and had "+verdict));
+ set("costnote",valid?tr("정답이 적힌 원문의 범위를 프롬프트에 온전히 남겼는지 확인했습니다. 실제 모델의 응답 정확도는 측정하지 않았습니다. BEIR 자료는 이 항목에서 제외했습니다.",
+ "Coverage counts whole annotated answer spans in the prompt. Model accuracy was not measured. BEIR is outside this QA test."):
+ tr("0부터 1,000,000 사이의 단가를 입력하세요.","Enter a rate from 0 to 1,000,000."));
+ const methods=[
+ tr("자료별로 색인을 따로 만들었습니다. 구축은 3회, 반복 검색은 6회, 표식 교체는 7회의 중앙값입니다. 전체 시간은 자료별 중앙값의 합입니다. 운영체제의 파일 캐시를 비우지 않았습니다.",
+ "Each collection has its own index. Medians use three builds, six warm passes and seven marker swaps. The overview sums per-collection medians. The OS file cache was not flushed."),
+ tr("원본, 표식 교체, 문서 길이 변경, 다시 열기, 삭제·추가 후 다시 열기의 다섯 상태를 확인했습니다. QA의 상위 7개, BEIR의 필터 적용 전 상위 11개에서 문서 번호와 점수를 하나씩 대조했습니다.",
+ "The five checks cover original data, marker swaps, text extensions, reopening and reopening after deletions and additions. They compare IDs and scores for the first seven QA hits and eleven unfiltered BEIR hits."),
+ tr("메모리 증가량은 각 방식의 별도 프로세스에서 색인을 열기 전과 모든 질문을 처리한 뒤의 상주 메모리(RSS) 차이입니다. 파일 크기는 100만 바이트 단위로 표시합니다.",
+ "Memory is the change in resident bytes in a fresh process between startup and the end of a full query pass. MB means one million bytes."),
+ tr("외부 엔진 비교에서는 검색기를 열어 두고 단어 교체와 길이 증가를 30번씩 번갈아 처리했습니다. P95는 30개를 오름차순으로 정렬한 29번째 값입니다. 32개 질문에는 프롬프트 작성과 토큰 계산 시간이 들어가지 않습니다.",
+ "The engine test alternates 30 swaps and 30 extensions with open writers. P95 is observation 29 of 30 sorted times. The 32 follow-up searches exclude prompt assembly and token counts."),
+ tr("입력 비용은 adaptive7로 고른 원문과 출처, 질문, 지시문을 o200k_base로 센 결과입니다. 동일한 순위가 나오도록 보장한 비교는 IndexPier의 두 색인 사이에서만 수행했습니다.",
+ "Input counts use adaptive7 and o200k_base on instructions, questions, passages and citations. Exact ranking equivalence applies only to the two IndexPier index designs.")];
+ el("methods").innerHTML=methods.map(t=>"<p>"+t+"</p>").join("");
+}
+el("language").onclick=()=>{document.documentElement.lang=tr("en","ko");setup()};
+for(const id of ["corpus","measure","stat","change","codec","pool"])el(id).onchange=draw;
+el("price").oninput=draw;
+setup();
+</script>
+</body>
+</html>

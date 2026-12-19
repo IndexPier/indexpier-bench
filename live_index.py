@@ -1,0 +1,267 @@
+"""Mutable evidence search. SQLite holds compressed analyzed runs, RAM holds postings."""
+
+from collections import defaultdict
+from itertools import islice
+from pathlib import Path
+import sqlite3
+from threading import get_ident
+import zlib
+
+from text_analysis import get_analyzer
+
+try:
+    from compression import zstd
+except ImportError:
+    zstd = None
+
+BLOCK = 32
+MAX_BLOCK = 64 << 20
+FORMAT = f"indexpier-runs-1-{BLOCK}"
+REMOVED = b"\0"  # Empty bytes represent a live document with no tokens.
+
+
+def _check_codec(codec):
+    if codec not in ("zlib", "zstd"):
+        raise ValueError("unknown block codec")
+    if codec == "zstd" and zstd is None:
+        raise ImportError("Zstandard indexes need Python 3.14+ with compression.zstd")
+
+
+def _pack(rows, codec):
+    raw = b"\n".join(rows)
+    if len(raw) > MAX_BLOCK:
+        raise ValueError("analyzed block exceeds 64 MiB")
+    if codec == "zstd":
+        return zstd.compress(raw, options={zstd.CompressionParameter.checksum_flag: 1,
+                                           zstd.CompressionParameter.compression_level: 3})
+    return zlib.compress(raw, 2)
+
+
+def _unpack(payload, count, codec):
+    if type(payload) is not bytes:
+        raise ValueError("expected a document block")
+    if codec == "zstd":
+        stream = zstd.ZstdDecompressor(options={zstd.DecompressionParameter.window_log_max: 26})
+        error = zstd.ZstdError
+    else:
+        stream = zlib.decompressobj()
+        error = zlib.error
+    try:
+        raw = stream.decompress(payload, MAX_BLOCK + 1)
+    except error as exc:
+        raise ValueError("damaged document block") from exc
+    rows = raw.split(b"\n", BLOCK)
+    if not stream.eof or stream.unused_data or len(raw) > MAX_BLOCK or len(rows) != count:
+        raise ValueError("invalid document block")
+    return rows
+
+
+def _features(row):
+    if row == REMOVED:
+        return None
+    return row.decode("utf-8").split()
+
+
+class LiveIndex:
+    """An opt-in FP32 evidence index with stable, zero-based passage IDs.
+
+    Use one instance per thread. build() and open() leave a searchable snapshot.
+    A separate reader sees external commits after open(). Stale writes fail.
+    The caller keeps the source passages, using the same IDs for prompt assembly.
+    """
+
+    def __init__(self, root, method="multilingual"):
+        if method not in ("multilingual", "cjk"):
+            raise ValueError("expected multilingual or cjk")
+        try:
+            import _live_native
+        except ImportError as exc:
+            raise ImportError("run python -m build_native --live") from exc
+        self._native = _live_native
+        self.analyzer = get_analyzer(method)
+        self.path = Path(root) / "live.sqlite"
+        self._db = self._index = None
+        self.codec = None
+        self.n = self.slots = 0
+
+    @property
+    def index_bytes(self):
+        return self.path.stat().st_size
+
+    def _encode(self, text):
+        if not isinstance(text, str):
+            raise TypeError("a passage must be a string")
+        return " ".join(self.analyzer.runs(text)).encode("utf-8")
+
+    def _connect(self, create):
+        self.close()
+        uri = self.path.resolve().as_uri() + ("?mode=rwc" if create else "?mode=rw")
+        self._db = sqlite3.connect(uri, uri=True, isolation_level=None)
+        self._owner = get_ident()
+        if create:
+            self._db.execute("PRAGMA page_size=1024")
+        self._db.execute("PRAGMA synchronous=FULL")
+        self._index = self._native.create()
+
+    def _metadata(self):
+        row = self._db.execute(
+            "SELECT format, analyzer, codec, revision, slots FROM meta WHERE id=1").fetchone()
+        if row is None or row[:2] != (FORMAT, self.analyzer.name):
+            raise ValueError("unknown live index format or different analyzer")
+        codec, revision, slots = row[2:]
+        if type(revision) is not int or revision < 1 or type(slots) is not int or not 0 <= slots < 2**32:
+            raise ValueError("invalid live index metadata")
+        return codec, revision, slots
+
+    def build(self, docs, *, codec="zlib"):
+        """Replace this index atomically. Do not overwrite unrelated databases."""
+        _check_codec(codec)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            self._connect(True)
+            db = self._db
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
+                _, version, _ = self._metadata()
+                db.execute("DELETE FROM blocks")
+            else:
+                db.execute("CREATE TABLE meta (id INTEGER PRIMARY KEY, format TEXT, "
+                           "analyzer TEXT, codec TEXT, revision INTEGER, slots INTEGER)")
+                db.execute("CREATE TABLE blocks (id INTEGER PRIMARY KEY, payload BLOB NOT NULL)")
+                version = 0
+            iterator = iter(docs)
+            size = 0
+            while rows := [self._encode(doc) for doc in islice(iterator, BLOCK)]:
+                db.execute("INSERT INTO blocks VALUES(?,?)", (size // BLOCK, _pack(rows, codec)))
+                for row in rows:
+                    self._native.change(self._index, size, None, _features(row))
+                    size += 1
+            self._native.finish(self._index)
+            db.execute("INSERT OR REPLACE INTO meta VALUES(1,?,?,?,?,?)",
+                       (FORMAT, self.analyzer.name, codec, version + 1, size))
+            db.commit()
+            self.codec = codec
+            self._version = version + 1
+            self.n = self.slots = size
+        except BaseException:
+            self.close()  # Rolls back the transaction and discards any partial RAM state.
+            raise
+
+    def open(self):
+        """Restore the inverted lists from committed runs, without the original texts."""
+        try:
+            self._connect(False)
+            self._db.execute("BEGIN")
+            self.codec, self._version, self.slots = self._metadata()
+            _check_codec(self.codec)
+            size = self.n = 0
+            for block, payload in self._db.execute("SELECT id, payload FROM blocks ORDER BY id"):
+                if size >= self.slots or block != size // BLOCK:
+                    raise ValueError("unexpected document block")
+                for row in _unpack(payload, min(BLOCK, self.slots - size), self.codec):
+                    self._native.change(self._index, size, None, _features(row))
+                    self.n += row != REMOVED
+                    size += 1
+            if size != self.slots:
+                raise ValueError("incomplete live index")
+            self._db.commit()
+            self._native.finish(self._index)
+        except BaseException:
+            self.close()
+            raise
+
+    def apply(self, replacements, *, additions=()):
+        """Commit one batch. None removes a live ID. Return the range of new IDs."""
+        if self._db is None:
+            raise RuntimeError("open the index before editing")
+        if get_ident() != self._owner:
+            raise RuntimeError("use one live index instance per thread")
+        groups = defaultdict(list)
+        for doc_id, text in replacements.items():
+            if type(doc_id) is not int or not 0 <= doc_id < self.slots:
+                raise KeyError(doc_id)
+            encoded = REMOVED if text is None else self._encode(text)
+            groups[doc_id // BLOCK].append((doc_id, encoded))
+        start = end = self.slots
+        for text in additions:
+            groups[end // BLOCK].append((end, self._encode(text)))
+            end += 1
+        if not groups:
+            return range(start, end)
+
+        db = self._db
+        db.execute("BEGIN IMMEDIATE")
+        mutating = False
+        try:
+            if self._metadata() != (self.codec, self._version, self.slots):
+                raise RuntimeError("index changed, call open() before writing")
+            live = self.n
+            pending = []
+            for block, changes in sorted(groups.items()):
+                count = min(BLOCK, max(0, self.slots - block * BLOCK))
+                rows = []
+                if count:
+                    record = db.execute("SELECT payload FROM blocks WHERE id=?", (block,)).fetchone()
+                    if not record:
+                        raise ValueError("missing document block")
+                    rows = _unpack(record[0], count, self.codec)
+                dirty = False
+                for doc_id, new in changes:
+                    i = doc_id % BLOCK
+                    if doc_id < start:
+                        old = rows[i]
+                        if old == REMOVED:
+                            raise KeyError(doc_id)
+                        if old == new:
+                            continue
+                        rows[i] = new
+                    else:
+                        old = REMOVED
+                        rows.append(new)
+                    dirty = True
+                    pending.append((doc_id, old, new))
+                    live += (old == REMOVED) - (new == REMOVED)
+                if dirty:
+                    db.execute("INSERT OR REPLACE INTO blocks VALUES(?,?)", (block, _pack(rows, self.codec)))
+            # Validate all requested IDs before mutating RAM. If a native write
+            # or commit fails, discard the snapshot and let SQLite roll back.
+            if pending:
+                db.execute("UPDATE meta SET slots=?, revision=revision+1 WHERE id=1", (end,))
+                mutating = True
+                for doc_id, old, new in pending:
+                    self._native.change(self._index, doc_id, _features(old), _features(new))
+            db.commit()
+            self._version += bool(pending)
+            self.n, self.slots = live, end
+        except BaseException:
+            if mutating:
+                self.close()
+            else:
+                db.rollback()
+            raise
+        return range(start, end)
+
+    def replace(self, doc_id, text):
+        if text is None:
+            raise TypeError("use delete() to remove a passage")
+        self.apply({doc_id: text})
+
+    def append(self, text):
+        return self.apply({}, additions=[text]).start
+
+    def delete(self, doc_id):
+        self.apply({doc_id: None})
+
+    def rank(self, question, k=7):
+        if self._index is None:
+            raise RuntimeError("build or open the index before searching")
+        if get_ident() != self._owner:
+            raise RuntimeError("use one live index instance per thread")
+        return self._native.rank(self._index, self.analyzer.runs(question), k)
+
+    def close(self):
+        if self._db is not None:
+            self._db.close()
+            self._db = None
+        self._index = self.codec = None
+        self.n = self.slots = 0

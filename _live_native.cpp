@@ -1,0 +1,522 @@
+// Optional in-memory inverse of the compressed document blocks in live_index.py.
+#define PY_SSIZE_T_CLEAN
+#include <Python.h>
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
+namespace {
+using Id = uint32_t;
+constexpr Id missing = std::numeric_limits<Id>::max();
+constexpr size_t dense_limit = 16 * 1024 * 1024;
+constexpr char capsule[] = "_live_native.Index";
+
+struct Posting {
+    Id label;
+    float score;
+};
+
+// The word on the left owns the sorted (right word, document) keys.
+// The high half identifies an interned word, independently of corpus size.
+static uint64_t key(Id word, Id doc) {
+    return (uint64_t{word} << 32) | doc;
+}
+
+enum class Kind { Word, Hangul, Character, Pair };
+
+struct Term {
+    const std::string *name;
+    Id ordinal;
+    Kind type;
+    std::vector<Posting> rows;
+    std::unique_ptr<std::vector<Id>> wide;
+    std::vector<uint64_t> pairs;
+    std::vector<float> dense;
+    uint64_t generation = 0;
+    uint64_t seen = 0;
+    double idf = 0;
+    Id before = 0, after = 0;
+
+    Term(Id id, Kind type) : name(nullptr), ordinal(id), type(type) {}
+
+    void pair(Id right, Id doc, bool inserting) {
+        const uint64_t value = key(right, doc);
+        auto p = std::lower_bound(pairs.begin(), pairs.end(), value);
+        if (p != pairs.end() && *p == value) {
+            if (!inserting) pairs.erase(p);
+        } else if (inserting) {
+            pairs.insert(p, value);
+        }
+    }
+
+    // A normal posting is eight bytes including its cached FP32 score. If
+    // either field outgrows its slot, promote only this list to full-width IDs
+    // and separate counts. No truncation and no collection-wide conversion.
+    void change(Id doc) {
+        const auto old_tf = before, tf = after;
+        before = after = 0;
+        if (old_tf == tf) return;
+        if (!wide && (doc > (missing >> 8) || tf > 255)) {
+            wide = std::make_unique<std::vector<Id>>();
+            wide->reserve(rows.size() + 1);
+            for (auto &r : rows) {
+                wide->push_back(r.label & 255);
+                r.label >>= 8;
+            }
+        }
+        const int shift = wide ? 0 : 8;
+        const Id label = wide ? doc : ((doc << 8) | tf);
+        if (!old_tf && (rows.empty() || (rows.back().label >> shift) < doc)) {
+            rows.push_back({label, 0});
+            if (wide) wide->push_back(tf);
+        } else {
+            auto p = std::lower_bound(rows.begin(), rows.end(), doc,
+                [shift](const Posting &r, Id n) { return (r.label >> shift) < n; });
+            const auto i = p - rows.begin();
+            const bool exists = p != rows.end() && (p->label >> shift) == doc;
+            if (exists != (old_tf != 0) || (exists && (wide ? (*wide)[i] : (p->label & 255)) != old_tf))
+                throw std::invalid_argument("document count mismatch");
+            if (!old_tf) {
+                rows.insert(p, {label, 0});
+                if (wide) wide->insert(wide->begin() + i, tf);
+            } else if (!tf) {
+                rows.erase(p);
+                if (wide) wide->erase(wide->begin() + i);
+            } else {
+                p->label = label;
+                if (wide) (*wide)[i] = tf;
+            }
+        }
+        generation = 0;
+    }
+};
+
+struct Hit {
+    Id doc;
+    double value;
+};
+
+static bool better(const Hit &a, const Hit &b) {
+    return a.value > b.value || (a.value == b.value && a.doc < b.doc);
+}
+
+struct Index {
+    // References to unordered_map elements remain valid across a rehash.
+    std::unordered_map<std::string, Term> terms;
+    // Direct-mapped caches only during append-only loading. Compare full keys
+    // on a hit. Drop the caches before deletions can invalidate a pointer.
+    static constexpr int cache_bits = 16;
+    struct Slot { uint64_t code; Term *term; };
+    std::vector<Slot> characters;
+    std::vector<Term *> vocabulary;
+    std::vector<Id> lengths;
+    std::vector<double> scores;
+    uint64_t total = 0, generation = 1, query = 0;
+    size_t dense_bytes = 0;
+    Id live = 0, next_term = 0;
+    bool loading = true;
+    bool failed = false;
+
+    Term *find(std::string name, Kind type, bool insert) {
+        auto it = terms.find(name);
+        if (it != terms.end()) return &it->second;
+        if (!insert) return nullptr;
+        if (next_term == missing) throw std::overflow_error("too many terms");
+        it = terms.try_emplace(std::move(name), next_term++, type).first;
+        it->second.name = &it->first;
+        return &it->second;
+    }
+
+    Term *word(std::string_view word, bool insert) {
+        if (!loading) return find(std::string(word), Kind::Word, insert);
+        if (vocabulary.empty()) vocabulary.resize(1u << cache_bits);
+        auto &slot = vocabulary[std::hash<std::string_view>{}(word) & (vocabulary.size()-1)];
+        if (slot && *slot->name == word) return slot;
+        return slot = find(std::string(word), Kind::Word, insert);
+    }
+
+    static bool hangul(Py_UCS4 c) { return 0xac00 <= c && c <= 0xd7a3; }
+
+    Term *character(Py_UCS4 a, Py_UCS4 b, bool insert) {
+        // Fixed-width in-memory key. The zero low byte separates it from 'w' words.
+        uint64_t code = key(a, b) << 8;
+        const auto type = hangul(a) ? Kind::Hangul : b ? Kind::Pair : Kind::Character;
+        Slot *slot = nullptr;
+        if (loading) {
+            if (characters.empty()) characters.resize(1u << cache_bits);
+            const auto bin = ((uint64_t{a} << 21) | b) * 11400714819323198485ULL;
+            slot = &characters[bin >> (64 - cache_bits)];
+            if (slot->code == code && slot->term) return slot->term;
+        }
+        auto *t = find(std::string(reinterpret_cast<const char *>(&code), sizeof code), type, insert);
+        if (slot) *slot = {code, t};
+        return t;
+    }
+
+    // Equivalent to _script_terms and Adjacency.expand. Generate CJK features
+    // without allocating an intermediate Python string for each character pair.
+    template<class Emit>
+    Id walk(PyObject *runs, bool searching, bool insert, Emit emit) {
+        if (runs == Py_None) return missing;
+        if (!PyList_CheckExact(runs)) throw std::invalid_argument("expected a list of runs");
+        uint64_t count = 0;
+        bool extra = false;
+        for (Py_ssize_t i = 0; i < PyList_GET_SIZE(runs); ++i) {
+            auto *s = PyList_GET_ITEM(runs, i);
+            if (!PyUnicode_CheckExact(s) || !PyUnicode_GET_LENGTH(s))
+                throw std::invalid_argument("invalid text run");
+            const auto n = PyUnicode_GET_LENGTH(s);
+            const auto kind = PyUnicode_KIND(s);
+            const auto data = PyUnicode_DATA(s);
+            Py_UCS4 left = PyUnicode_READ(kind, data, 0);
+            if (left == 'w') {
+                Py_ssize_t size;
+                const char *utf8 = PyUnicode_AsUTF8AndSize(s, &size);
+                if (!utf8) throw std::invalid_argument("invalid UTF-8 word");
+                emit(word(std::string_view(utf8, size), insert));
+                ++count;
+                continue;
+            }
+            if (!searching || n == 1) {
+                for (Py_ssize_t j = 0; j < n; ++j)
+                    emit(character(PyUnicode_READ(kind, data, j), 0, insert));
+                count += n;
+            }
+            for (Py_ssize_t j = 1; j < n; ++j) {
+                auto right = PyUnicode_READ(kind, data, j);
+                emit(character(left, right, insert));
+                extra |= !hangul(left);
+                left = right;
+            }
+            count += n - 1;
+        }
+        if (searching && extra) {
+            for (Py_ssize_t i = 0; i < PyList_GET_SIZE(runs); ++i) {
+                auto *s = PyList_GET_ITEM(runs, i);
+                if (PyUnicode_READ_CHAR(s, 0) == 'w') continue;
+                for (Py_ssize_t j = 1; j < PyUnicode_GET_LENGTH(s); ++j) {
+                    auto a = PyUnicode_READ_CHAR(s, j - 1);
+                    if (!hangul(a)) {
+                        emit(character(a, 0, false));
+                        emit(character(PyUnicode_READ_CHAR(s, j), 0, false));
+                    }
+                }
+            }
+        }
+        if (count >= missing) throw std::overflow_error("document too long");
+        return static_cast<Id>(count);
+    }
+
+    // Each adjacent pair is a set membership, even when it appears twice.
+    // Apply the symmetric difference before any term can be erased.
+    struct Edge {
+        Term *left;
+        Id right;
+        unsigned state;  // 1 = old, 2 = new, 3 = present in both
+        uint64_t id() const { return key(left->ordinal, right); }
+    };
+
+    static void update_pairs(Id doc, std::vector<Edge> &edges) {
+        std::sort(edges.begin(), edges.end(),
+                  [](const Edge &a, const Edge &b) { return a.id() < b.id(); });
+        for (size_t j = 0; j < edges.size();) {
+            const auto &edge = edges[j++];
+            unsigned state = edge.state;
+            while (j < edges.size() && edges[j].id() == edge.id()) state |= edges[j++].state;
+            if (state != 3) edge.left->pair(edge.right, doc, state == 2);
+        }
+    }
+
+    Id visit(Id doc, PyObject *runs, bool adding, std::vector<Term *> &touched,
+             std::vector<Edge> &edges) {
+        Term *left = nullptr;
+        return walk(runs, false, adding, [&](Term *t) {
+            if (!t) throw std::invalid_argument("unknown previous term");
+            if (!t->before && !t->after) touched.push_back(t);
+            ++(adding ? t->after : t->before);
+            if (t->type != Kind::Word) {
+                left = nullptr;
+            } else {
+                if (left) {
+                    if (loading) left->pairs.push_back(key(t->ordinal, doc));
+                    else edges.push_back({left, t->ordinal, adding ? 2u : 1u});
+                }
+                left = t;
+            }
+        });
+    }
+
+    void change(Id doc, PyObject *old_doc, PyObject *new_doc) {
+        const bool append = doc == lengths.size();
+        if (doc > lengths.size() || doc == missing || append != (old_doc == Py_None)
+            || (loading && !append) || (!loading && append && new_doc == Py_None))
+            throw std::invalid_argument("inconsistent document ID");
+        std::vector<Term *> touched;
+        std::vector<Edge> edges;
+        const Id old = visit(doc, old_doc, false, touched, edges);
+        if (!append && lengths[doc] != old)
+            throw std::invalid_argument("inconsistent document length");
+        const Id current = visit(doc, new_doc, true, touched, edges);
+        if (!edges.empty()) update_pairs(doc, edges);
+        for (auto t : touched) {
+            t->change(doc);
+            if (t->rows.empty()) {
+                dense_bytes -= t->dense.size() * sizeof(float);
+                terms.erase(terms.find(*t->name));
+            }
+        }
+        if (doc == lengths.size()) lengths.push_back(current);
+        else lengths[doc] = current;
+        if (old != current) {
+            if (old != missing) { total -= old; --live; }
+            if (current != missing) { total += current; ++live; }
+            // A different mean length (or document count) can affect every term.
+            // Refresh only the lists used by a later query.
+            ++generation;
+        }
+    }
+
+    void finish() {
+        if (!loading) throw std::invalid_argument("index already loaded");
+        for (auto &item : terms) {
+            auto &t = item.second;
+            if (!t.pairs.empty()) {
+                std::sort(t.pairs.begin(), t.pairs.end());
+                t.pairs.erase(std::unique(t.pairs.begin(), t.pairs.end()), t.pairs.end());
+            }
+        }
+        std::vector<Slot>().swap(characters);
+        std::vector<Term *>().swap(vocabulary);
+        loading = false;
+    }
+
+    void refresh(Term &t) {
+        if (t.generation == generation) return;
+        const size_t df = t.rows.size();
+        const double avg = total ? static_cast<double>(total) / live : 1.;
+        const double raw = std::log((live - df + .5) / (df + .5));
+        t.idf = std::max(1e-6, raw);
+        double idf = raw > 0 ? raw : 1e-6, k = 1.2, b = .75;
+        // Same order of operations and FP32 rounding as evidence_weights.parameters
+        // and ImpactIndex.build. The pair bonus uses the original IDF.
+        switch (t.type) {
+            case Kind::Word: idf = std::pow(idf, 1.25); k = .7; b = .9; break;
+            case Kind::Hangul: k = .5; b = .9; break;
+            case Kind::Character: idf *= .5; break;
+            case Kind::Pair: break;
+        }
+        const auto n = lengths.size();
+        dense_bytes -= t.dense.size() * sizeof(float);
+        if (df * 2 >= n && n <= (dense_limit - dense_bytes) / sizeof(float)) {
+            t.dense.assign(n, 0.f);
+            dense_bytes += n * sizeof(float);
+        } else {
+            std::vector<float>().swap(t.dense);
+        }
+        const auto shift = t.wide ? 0 : 8;
+        for (size_t j = 0; j < df; ++j) {
+            auto &p = t.rows[j];
+            const Id doc = p.label >> shift;
+            const Id freq = t.wide ? (*t.wide)[j] : p.label & 255;
+            const double norm = k * (1 - b + b * lengths[doc] / avg);
+            p.score = static_cast<float>(idf * ((freq * (k + 1)) / (freq + norm)));
+            if (!t.dense.empty()) t.dense[doc] = p.score;
+        }
+        t.generation = generation;
+    }
+
+    std::vector<Hit> rank(PyObject *features, size_t k) {
+        if (loading) throw std::invalid_argument("unfinished index");
+        if (!k || !live) return {};
+        ++query;
+        std::vector<Term *> selected;
+        std::vector<std::pair<Term *, Term *>> bonus;
+        std::unordered_set<uint64_t> seen;
+        Term *left = nullptr;
+        walk(features, true, false, [&](Term *t) {
+            if (t && t->seen != query) {
+                refresh(*t);
+                selected.push_back(t);
+                t->seen = query;
+            }
+            if (!t || t->type != Kind::Word) left = nullptr;
+            else {
+                if (left && !left->pairs.empty() && seen.insert(key(left->ordinal, t->ordinal)).second)
+                    bonus.emplace_back(left, t);
+                left = t;
+            }
+        });
+        if (selected.empty()) return {};
+        // A rare word or identifier can match a single passage in a large
+        // collection. Its postings already have final scores in document
+        // order. Skip both the zero-fill and the scan in this case.
+        if (selected.size() == 1 && bonus.empty() &&
+            selected[0]->rows.size() <= lengths.size() / 32) {
+            const auto &t = *selected[0];
+            const auto shift = t.wide ? 0 : 8;
+            std::vector<Hit> hits;
+            hits.reserve(t.rows.size());
+            for (const auto &p : t.rows) hits.push_back({p.label >> shift, p.score});
+            k = std::min(k, hits.size());
+            std::partial_sort(hits.begin(), hits.begin() + k, hits.end(), better);
+            hits.resize(k);
+            return hits;
+        }
+        scores.assign(lengths.size(), 0.);
+        for (auto *t : selected) {
+            if (!t->dense.empty()) {
+                for (size_t j = 0; j < scores.size(); ++j) scores[j] += t->dense[j];
+            } else {
+                const auto shift = t->wide ? 0 : 8;
+                for (const auto &p : t->rows) scores[p.label >> shift] += p.score;
+            }
+        }
+        for (auto [a, b] : bonus) {
+            const auto &list = a->pairs;
+            const double value = .375 * (a->idf + b->idf);
+            auto it = std::lower_bound(list.begin(), list.end(), key(b->ordinal, 0));
+            for (; it != list.end() && (*it >> 32) == b->ordinal; ++it)
+                scores[static_cast<Id>(*it)] += value;
+        }
+        std::vector<Hit> best;
+        k = std::min<size_t>(k, live);
+        if (k > 64) {
+            for (Id j = 0; j < scores.size(); ++j)
+                if (scores[j] > 0) best.push_back({j, scores[j]});
+            k = std::min(k, best.size());
+            std::partial_sort(best.begin(), best.begin() + k, best.end(), better);
+            best.resize(k);
+            return best;
+        }
+        // IDs increase, so equal scores never displace an earlier hit.
+        Hit top[64] = {};
+        for (size_t j = 0; j < scores.size();) {
+            const double floor = top[k-1].value;
+            if (scores.size() - j >= 8) {
+                const auto *s = scores.data() + j;
+                const bool any = (s[0] > floor) | (s[1] > floor) | (s[2] > floor) | (s[3] > floor)
+                               | (s[4] > floor) | (s[5] > floor) | (s[6] > floor) | (s[7] > floor);
+                if (!any) { j += 8; continue; }
+            }
+            const size_t id = j++;
+            if (scores[id] <= floor) continue;
+            size_t p = k - 1;
+            while (p && scores[id] > top[p-1].value) {
+                top[p] = top[p-1];
+                --p;
+            }
+            top[p] = {static_cast<Id>(id), scores[id]};
+        }
+        while (k && !top[k-1].value) --k;
+        return std::vector<Hit>(top, top+k);
+    }
+};
+
+static void release(PyObject *obj) {
+    delete static_cast<Index *>(PyCapsule_GetPointer(obj, capsule));
+}
+
+static Index *get(PyObject *obj) {
+    auto *idx = static_cast<Index *>(PyCapsule_GetPointer(obj, capsule));
+    if (idx && idx->failed) {
+        PyErr_SetString(PyExc_RuntimeError, "failed mutation, reopen the index");
+        return nullptr;
+    }
+    return idx;
+}
+
+static PyObject *create(PyObject *, PyObject *) {
+    try {
+        auto idx = std::make_unique<Index>();
+        auto *obj = PyCapsule_New(idx.get(), capsule, release);
+        if (obj) idx.release();
+        return obj;
+    } catch (const std::bad_alloc &) {
+        return PyErr_NoMemory();
+    }
+}
+
+static PyObject *change(PyObject *, PyObject *args) {
+    PyObject *obj, *old_doc, *new_doc;
+    Py_ssize_t id;
+    if (!PyArg_ParseTuple(args, "OnOO:change", &obj, &id, &old_doc, &new_doc)) return nullptr;
+    auto *idx = get(obj);
+    if (!idx) return nullptr;
+    try {
+        if (id < 0 || id >= missing) throw std::invalid_argument("document ID out of range");
+        idx->change(static_cast<Id>(id), old_doc, new_doc);
+        Py_RETURN_NONE;
+    } catch (const std::bad_alloc &) {
+        idx->failed = true;
+        return PyErr_NoMemory();
+    } catch (const std::exception &e) {
+        idx->failed = true;
+        PyErr_SetString(PyExc_ValueError, e.what());
+        return nullptr;
+    }
+}
+
+static PyObject *finish(PyObject *, PyObject *obj) {
+    auto *idx = get(obj);
+    if (!idx) return nullptr;
+    try {
+        idx->finish();
+        Py_RETURN_NONE;
+    } catch (const std::bad_alloc &) {
+        idx->failed = true;
+        return PyErr_NoMemory();
+    } catch (const std::exception &e) {
+        PyErr_SetString(PyExc_ValueError, e.what());
+        return nullptr;
+    }
+}
+
+static PyObject *rank(PyObject *, PyObject *args) {
+    PyObject *obj, *features;
+    Py_ssize_t k;
+    if (!PyArg_ParseTuple(args, "OO!n:rank", &obj, &PyList_Type, &features, &k)) return nullptr;
+    auto *idx = get(obj);
+    if (!idx) return nullptr;
+    try {
+        auto best = idx->rank(features, k > 0 ? static_cast<size_t>(k) : 0);
+        auto *out = PyList_New(static_cast<Py_ssize_t>(best.size()));
+        if (!out) return nullptr;
+        for (size_t j = 0; j < best.size(); ++j) {
+            auto *item = Py_BuildValue("(Id)", best[j].doc, best[j].value);
+            if (!item) { Py_DECREF(out); return nullptr; }
+            PyList_SET_ITEM(out, static_cast<Py_ssize_t>(j), item);
+        }
+        return out;
+    } catch (const std::bad_alloc &) {
+        idx->failed = true;
+        return PyErr_NoMemory();
+    } catch (const std::exception &e) {
+        PyErr_SetString(PyExc_ValueError, e.what());
+        return nullptr;
+    }
+}
+
+static PyMethodDef methods[] = {
+    {"create", create, METH_NOARGS, "Start loading an index."},
+    {"change", change, METH_VARARGS, "Load, replace, append or remove one analyzed document."},
+    {"finish", finish, METH_O, "Sort and deduplicate word pairs."},
+    {"rank", rank, METH_VARARGS, "Rank analyzed terms and adjacency features."},
+    {nullptr, nullptr, 0, nullptr}
+};
+static PyModuleDef module = {
+    PyModuleDef_HEAD_INIT, "_live_native", nullptr, -1, methods, nullptr, nullptr, nullptr, nullptr
+};
+} // namespace
+
+PyMODINIT_FUNC PyInit__live_native() {
+    return PyModule_Create(&module);
+}

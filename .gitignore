@@ -4,3 +4,4 @@ __pycache__/
 /local-results/
 /_impact_native*.so
 /_file_native*.so
+/_live_native*.so
