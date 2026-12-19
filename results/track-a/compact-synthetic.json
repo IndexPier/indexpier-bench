@@ -1,0 +1,180 @@
+{
+  "environment": {
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+    "cpu": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+    "python": "3.14.4",
+    "sqlite": "3.46.1",
+    "numpy": "2.5.5",
+    "zstd": "1.5.7",
+    "gcc": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "threads": {
+      "PYTHONHASHSEED": "20261219",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "cache_flushed": false
+  },
+  "seed": 20261219,
+  "corpus": "synthetic",
+  "documents": 10000,
+  "questions": 1000,
+  "input_sha256": {},
+  "results": {
+    "50": {
+      "deleted": {
+        "compact_ns": null,
+        "live": 5000,
+        "slots": 10000,
+        "index_bytes": 1287168,
+        "fresh_process": {
+          "open_ns": 47975379,
+          "rss_before": 46080000,
+          "rss_open": 56811520,
+          "rss_warm": 57180160
+        },
+        "exact": [
+          1000,
+          1000
+        ],
+        "first_pass_ns": 11261826,
+        "warm_pass_ns": [
+          11247602,
+          11150629,
+          11180162,
+          11389183,
+          11148591,
+          11124181
+        ]
+      },
+      "stable": {
+        "compact_ns": 46547630,
+        "live": 5000,
+        "slots": 9998,
+        "index_bytes": 665600,
+        "fresh_process": {
+          "open_ns": 47361912,
+          "rss_before": 46043136,
+          "rss_open": 56692736,
+          "rss_warm": 57053184
+        },
+        "exact": [
+          1000,
+          1000
+        ],
+        "first_pass_ns": 11068338,
+        "warm_pass_ns": [
+          11049471,
+          11098418,
+          11035590,
+          11047385,
+          11082804,
+          10988041
+        ]
+      },
+      "dense": {
+        "compact_ns": 56594720,
+        "live": 5000,
+        "slots": 5000,
+        "index_bytes": 645120,
+        "fresh_process": {
+          "open_ns": 46602687,
+          "rss_before": 46063616,
+          "rss_open": 56586240,
+          "rss_warm": 56922112
+        },
+        "exact": [
+          1000,
+          1000
+        ],
+        "first_pass_ns": 7926074,
+        "warm_pass_ns": [
+          8170935,
+          7920355,
+          7969927,
+          7891080,
+          7896012,
+          7907100
+        ]
+      }
+    },
+    "80": {
+      "deleted": {
+        "compact_ns": null,
+        "live": 2000,
+        "slots": 10000,
+        "index_bytes": 1287168,
+        "fresh_process": {
+          "open_ns": 33163607,
+          "rss_before": 45993984,
+          "rss_open": 53751808,
+          "rss_warm": 54038528
+        },
+        "exact": [
+          1000,
+          1000
+        ],
+        "first_pass_ns": 10641342,
+        "warm_pass_ns": [
+          10591159,
+          10599492,
+          10507189,
+          10575399,
+          10634323,
+          11709225
+        ]
+      },
+      "stable": {
+        "compact_ns": 24395854,
+        "live": 2000,
+        "slots": 9996,
+        "index_bytes": 333824,
+        "fresh_process": {
+          "open_ns": 33592089,
+          "rss_before": 45924352,
+          "rss_open": 53571584,
+          "rss_warm": 53858304
+        },
+        "exact": [
+          1000,
+          1000
+        ],
+        "first_pass_ns": 10434307,
+        "warm_pass_ns": [
+          10334393,
+          10421515,
+          10377168,
+          10335478,
+          10667063,
+          10496033
+        ]
+      },
+      "dense": {
+        "compact_ns": 25087249,
+        "live": 2000,
+        "slots": 2000,
+        "index_bytes": 259072,
+        "fresh_process": {
+          "open_ns": 31305434,
+          "rss_before": 46071808,
+          "rss_open": 53428224,
+          "rss_warm": 53690368
+        },
+        "exact": [
+          1000,
+          1000
+        ],
+        "first_pass_ns": 5341169,
+        "warm_pass_ns": [
+          5292871,
+          5685775,
+          5370305,
+          5333308,
+          5329257,
+          5379946
+        ]
+      }
+    }
+  }
+}

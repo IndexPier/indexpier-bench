@@ -229,6 +229,137 @@ class LiveTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     idx.rank("hello")
 
+    @unittest.skipUnless(REFERENCE, "NumPy oracle")
+    def test_v1_batch_multilingual_and_wide_rows(self):
+        import zlib
+        # Handwritten legacy DB, independent of the current writer.
+        rows = ["wred wfox wred wfox", "", "\0", "한글 東京 𠀂中 wcafé",
+                " ".join(["wred"] * 301), "wred 한 wfox"]
+        docs = ["red fox red fox", "", None, "한글 東京 𠀂中 café", "red " * 301, "red 한 fox"]
+        with closing(sqlite3.connect(self.idx.path)) as db:
+            db.execute("CREATE TABLE meta(id INTEGER PRIMARY KEY,format,analyzer,codec,revision,slots)")
+            db.execute("INSERT INTO meta VALUES(1,'indexpier-runs-1-32','cjk','zlib',1,6)")
+            db.execute("CREATE TABLE blocks(id INTEGER PRIMARY KEY,payload BLOB NOT NULL)")
+            db.execute("INSERT INTO blocks VALUES(0,?)", (zlib.compress("\n".join(rows).encode()),))
+            db.commit()
+        with patch("live_index._features", side_effect=AssertionError("per-row decoding")):
+            self.idx.open()
+        queries = ["red fox", "red", "東京", "𠀂中", "한글", "café"]
+        self.compare(docs, queries)
+        docs[4] = "fox"
+        self.idx.replace(4, docs[4])
+        self.idx.open()
+        self.compare(docs, queries)
+
+    def test_batch_rejects_invalid_bytes_and_counts(self):
+        native = self.idx._native
+        for raw, count in [(b"\xff", 1), (b"w\xe2\x80", 1), (b"wfoo\n", 1),
+                           (b"", 2), (b"", 0), (b"\n" * 32, 33)]:
+            obj = native.create()
+            with self.assertRaises(ValueError):
+                native.load_block(obj, raw, count)
+            with self.assertRaises(RuntimeError):
+                native.finish(obj)
+
+    @unittest.skipUnless(REFERENCE, "NumPy oracle")
+    def test_large_pair_lists(self):
+        docs = [f"red x{i % 600} red x{i % 600}" for i in range(2200)]
+        self.idx.build(docs)
+        self.idx.open()
+        self.idx.delete(11)
+        docs[11] = None
+        self.compare(docs, ["red x11", "red x512", "x19 red x19"])
+
+    @unittest.skipUnless(REFERENCE and zstd is not None, "Zstd pilot")
+    def test_dictionary_pilot_and_small_fallback(self):
+        from track_a import expand_prefix, strip_prefix, train
+        self.assertIsNone(train([b"wabc"] * 64, 32))
+        self.assertIsNone(train([b""] * 1000, 32))
+        rows = [self.idx._encode(f"한글 café 𠀂 École {i} example terms " * 4) for i in range(700)]
+        dictionary = train(rows, 32)
+        self.assertLessEqual(len(dictionary), 32768)
+        raw = b"\n".join(rows[:32])
+        data = zstd.compress(raw, zstd_dict=dictionary.as_digested_dict)
+        self.assertEqual(zstd.decompress(data, zstd_dict=dictionary), raw)
+        for row in rows:
+            self.assertEqual(expand_prefix(strip_prefix(row)), row)
+
+    @unittest.skipUnless(REFERENCE, "FP32 oracles")
+    def test_compact_random_batches(self):
+        docs = [f"red fox {i} 東京 한글 𠀂" if i % 9 else "" for i in range(320)]
+        queries = ["red fox", "東京", "한글", "𠀂", "red", "19", "135", "309"]
+        for pct in (50, 80):
+            removed = random.Random(20261219).sample(range(len(docs)), len(docs)*pct//100)
+            keep = sorted(set(range(len(docs))) - set(removed))
+            compacted = [docs[i] for i in keep]
+            for stable in (True, False):
+                self.idx.build(docs, codec="zstd" if zstd else "zlib")
+                self.idx.apply(dict.fromkeys(removed))
+                self.assertEqual(self.idx.compact(preserve_ids=stable), None if stable else keep)
+                expected = ([None if i in removed else docs[i] for i in range(keep[-1]+1)]
+                            if stable else compacted)
+                self.compare(expected, queries)
+                self.idx.open()
+                self.compare(expected, queries)
+                if find_spec("_impact_native"):
+                    with closing(ImpactIndex(self.root, 32, "cjk", backend="native",
+                                             scoring="evidence")) as ref:
+                        ref.build(compacted)
+                        ref.open()
+                        for q in queries:
+                            hits = [(keep[i] if stable else i, s) for i, s in ref.rank(q, 7)]
+                            self.assertEqual(self.idx.rank(q), hits)
+                self.assertEqual(self.idx.append("new"), len(expected))
+
+    def test_compact_empty_blocks_trim_and_reuse(self):
+        self.idx.build(["old"]*(4*BLOCK+1))
+        self.idx.apply(dict.fromkeys([*range(BLOCK, 2*BLOCK), *range(2*BLOCK+2, 4*BLOCK+1)]))
+        self.assertIsNone(self.idx.compact())
+        self.assertEqual(self.idx.slots, 2*BLOCK+2)
+        self.assertEqual(self.idx._db.execute("SELECT payload FROM blocks WHERE id=1").fetchone(), (0,))
+        self.assertEqual(self.idx._db.execute("PRAGMA freelist_count").fetchone(), (0,))
+        self.idx.open()
+        with self.assertRaises(KeyError):
+            self.idx.replace(BLOCK, "ghost")
+        self.assertEqual(self.idx.append("new"), 2*BLOCK+2)
+        self.assertEqual(self.idx.compact(preserve_ids=False), [*range(BLOCK), *range(2*BLOCK, 2*BLOCK+3)])
+        self.assertEqual(self.idx.rank("new")[0][0], BLOCK+2)
+        self.idx.apply(dict.fromkeys(range(self.idx.slots)))
+        self.idx.compact()
+        self.idx.open()
+        self.assertEqual((self.idx.n, self.idx.slots), (0, 0))
+        self.assertEqual(self.idx.compact(preserve_ids=False), [])
+
+    def test_compact_interruption_and_stale_writer(self):
+        self.idx.build(["one", "two", "three"])
+        self.idx.delete(0)
+        revision = self.idx._version
+        for stable in (False, True):
+            with patch.object(self.idx._native, "trim", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    self.idx.compact(preserve_ids=stable)
+            with self.assertRaises(RuntimeError):
+                self.idx.rank("two")
+            self.idx.open()
+            self.assertEqual((self.idx._version, self.idx.slots), (revision, 3))
+            self.assertEqual(self.idx.rank("two")[0][0], 1)
+        with closing(LiveIndex(self.root, "cjk")) as other:
+            other.open()
+            self.idx.compact()
+            with self.assertRaisesRegex(RuntimeError, "changed"):
+                other.compact(preserve_ids=False)
+
+    def test_compact_vacuum_failure_after_commit(self):
+        self.idx.build(["one", "two"])
+        self.idx.delete(0)
+        # VACUUM attaches a temporary database. Refuse just that operation.
+        self.idx._db.set_authorizer(lambda action, *_: sqlite3.SQLITE_DENY
+                                    if action == sqlite3.SQLITE_ATTACH else sqlite3.SQLITE_OK)
+        with self.assertWarnsRegex(RuntimeWarning, "committed"):
+            self.assertEqual(self.idx.compact(preserve_ids=False), [1])
+        self.idx.open()
+        self.assertEqual(self.idx.rank("two")[0][0], 0)
+
     def test_only_changed_blocks_are_modified(self):
         docs = ["some text"]*(BLOCK*3)
         self.idx.build(docs)

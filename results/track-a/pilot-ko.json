@@ -1,0 +1,486 @@
+{
+  "environment": {
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+    "cpu": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+    "python": "3.14.4",
+    "sqlite": "3.46.1",
+    "numpy": "2.5.5",
+    "zstd": "1.5.7",
+    "gcc": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "threads": {
+      "PYTHONHASHSEED": "20261219",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "cache_flushed": false
+  },
+  "seed": 20261219,
+  "corpus": "ko",
+  "input_sha256": {
+    "train": "40d5115879a701751781df721d901abfa736d8db5f89000f2619433f39bf2dd2",
+    "dev": "25ffeb51e6c51ec02c071b60a10188e10005c144110f0d876b26079d80a35bdf"
+  },
+  "documents": 10645,
+  "trials": [
+    {
+      "block": 32,
+      "requested_kib": 0,
+      "dictionary_bytes": 0,
+      "training_ns": 1236,
+      "build_ns": 1556414385,
+      "index_bytes": 5458944,
+      "one_edit": [
+        {
+          "ready_ns": 887261,
+          "total_ns": 902396
+        },
+        {
+          "ready_ns": 768192,
+          "total_ns": 777866
+        },
+        {
+          "ready_ns": 664793,
+          "total_ns": 672628
+        },
+        {
+          "ready_ns": 665749,
+          "total_ns": 673625
+        },
+        {
+          "ready_ns": 715948,
+          "total_ns": 723765
+        },
+        {
+          "ready_ns": 744880,
+          "total_ns": 753024
+        },
+        {
+          "ready_ns": 737801,
+          "total_ns": 745817
+        }
+      ]
+    },
+    {
+      "block": 32,
+      "requested_kib": 32,
+      "dictionary_bytes": 32768,
+      "training_ns": 909084957,
+      "build_ns": 2489359733,
+      "index_bytes": 5024768,
+      "one_edit": [
+        {
+          "ready_ns": 1260753,
+          "total_ns": 1273095
+        },
+        {
+          "ready_ns": 930966,
+          "total_ns": 939227
+        },
+        {
+          "ready_ns": 821481,
+          "total_ns": 829299
+        },
+        {
+          "ready_ns": 823174,
+          "total_ns": 831671
+        },
+        {
+          "ready_ns": 865915,
+          "total_ns": 874294
+        },
+        {
+          "ready_ns": 901918,
+          "total_ns": 909793
+        },
+        {
+          "ready_ns": 948955,
+          "total_ns": 957264
+        }
+      ]
+    },
+    {
+      "block": 32,
+      "requested_kib": 64,
+      "dictionary_bytes": 65536,
+      "training_ns": 1001751351,
+      "build_ns": 2572323881,
+      "index_bytes": 4959232,
+      "one_edit": [
+        {
+          "ready_ns": 1398982,
+          "total_ns": 1410962
+        },
+        {
+          "ready_ns": 921367,
+          "total_ns": 929753
+        },
+        {
+          "ready_ns": 812133,
+          "total_ns": 820545
+        },
+        {
+          "ready_ns": 815136,
+          "total_ns": 823101
+        },
+        {
+          "ready_ns": 859783,
+          "total_ns": 867533
+        },
+        {
+          "ready_ns": 900124,
+          "total_ns": 908190
+        },
+        {
+          "ready_ns": 879608,
+          "total_ns": 887553
+        }
+      ]
+    },
+    {
+      "block": 32,
+      "requested_kib": 112,
+      "dictionary_bytes": 114688,
+      "training_ns": 865607529,
+      "build_ns": 2423271942,
+      "index_bytes": 4936704,
+      "one_edit": [
+        {
+          "ready_ns": 1735971,
+          "total_ns": 1749301
+        },
+        {
+          "ready_ns": 931719,
+          "total_ns": 940597
+        },
+        {
+          "ready_ns": 819377,
+          "total_ns": 827305
+        },
+        {
+          "ready_ns": 817368,
+          "total_ns": 825519
+        },
+        {
+          "ready_ns": 858680,
+          "total_ns": 866444
+        },
+        {
+          "ready_ns": 906244,
+          "total_ns": 914630
+        },
+        {
+          "ready_ns": 888831,
+          "total_ns": 896774
+        }
+      ]
+    },
+    {
+      "block": 64,
+      "requested_kib": 0,
+      "dictionary_bytes": 0,
+      "training_ns": 1038,
+      "build_ns": 1528268873,
+      "index_bytes": 5226496,
+      "one_edit": [
+        {
+          "ready_ns": 1599283,
+          "total_ns": 1612923
+        },
+        {
+          "ready_ns": 1177203,
+          "total_ns": 1185654
+        },
+        {
+          "ready_ns": 1060588,
+          "total_ns": 1068273
+        },
+        {
+          "ready_ns": 1052371,
+          "total_ns": 1060361
+        },
+        {
+          "ready_ns": 1128204,
+          "total_ns": 1136102
+        },
+        {
+          "ready_ns": 1140441,
+          "total_ns": 1148552
+        },
+        {
+          "ready_ns": 1141762,
+          "total_ns": 1150129
+        }
+      ]
+    },
+    {
+      "block": 64,
+      "requested_kib": 32,
+      "dictionary_bytes": 32768,
+      "training_ns": 1009638986,
+      "build_ns": 2599392160,
+      "index_bytes": 4957184,
+      "one_edit": [
+        {
+          "ready_ns": 2051192,
+          "total_ns": 2065214
+        },
+        {
+          "ready_ns": 1412737,
+          "total_ns": 1420946
+        },
+        {
+          "ready_ns": 1288677,
+          "total_ns": 1296747
+        },
+        {
+          "ready_ns": 1295659,
+          "total_ns": 1303513
+        },
+        {
+          "ready_ns": 1340381,
+          "total_ns": 1348067
+        },
+        {
+          "ready_ns": 1360922,
+          "total_ns": 1369016
+        },
+        {
+          "ready_ns": 1318980,
+          "total_ns": 1327282
+        }
+      ]
+    },
+    {
+      "block": 64,
+      "requested_kib": 64,
+      "dictionary_bytes": 65536,
+      "training_ns": 865766980,
+      "build_ns": 2421676850,
+      "index_bytes": 4892672,
+      "one_edit": [
+        {
+          "ready_ns": 2244354,
+          "total_ns": 2257153
+        },
+        {
+          "ready_ns": 1403326,
+          "total_ns": 1411876
+        },
+        {
+          "ready_ns": 1281244,
+          "total_ns": 1288982
+        },
+        {
+          "ready_ns": 1276397,
+          "total_ns": 1284708
+        },
+        {
+          "ready_ns": 1330650,
+          "total_ns": 1338840
+        },
+        {
+          "ready_ns": 1361171,
+          "total_ns": 1369688
+        },
+        {
+          "ready_ns": 1325516,
+          "total_ns": 1333799
+        }
+      ]
+    },
+    {
+      "block": 64,
+      "requested_kib": 112,
+      "dictionary_bytes": 114688,
+      "training_ns": 1024080947,
+      "build_ns": 2644738292,
+      "index_bytes": 4884480,
+      "one_edit": [
+        {
+          "ready_ns": 2603118,
+          "total_ns": 2618800
+        },
+        {
+          "ready_ns": 1500972,
+          "total_ns": 1511471
+        },
+        {
+          "ready_ns": 1372162,
+          "total_ns": 1381772
+        },
+        {
+          "ready_ns": 1318051,
+          "total_ns": 1326917
+        },
+        {
+          "ready_ns": 1423151,
+          "total_ns": 1433261
+        },
+        {
+          "ready_ns": 1433147,
+          "total_ns": 1444530
+        },
+        {
+          "ready_ns": 1379040,
+          "total_ns": 1389096
+        }
+      ]
+    }
+  ],
+  "small": [
+    {
+      "block": 32,
+      "requested_kib": 0,
+      "dictionary_bytes": 0,
+      "training_ns": 662,
+      "build_ns": 9446207,
+      "index_bytes": 32768,
+      "one_edit": [
+        {
+          "ready_ns": 839022,
+          "total_ns": 850530
+        },
+        {
+          "ready_ns": 700183,
+          "total_ns": 708225
+        },
+        {
+          "ready_ns": 656843,
+          "total_ns": 664339
+        },
+        {
+          "ready_ns": 594052,
+          "total_ns": 601171
+        },
+        {
+          "ready_ns": 600615,
+          "total_ns": 608401
+        },
+        {
+          "ready_ns": 626388,
+          "total_ns": 633959
+        },
+        {
+          "ready_ns": 595756,
+          "total_ns": 603184
+        }
+      ]
+    },
+    {
+      "block": 32,
+      "requested_kib": 32,
+      "dictionary_bytes": 0,
+      "training_ns": 943,
+      "build_ns": 9173230,
+      "index_bytes": 32768,
+      "one_edit": [
+        {
+          "ready_ns": 860523,
+          "total_ns": 873368
+        },
+        {
+          "ready_ns": 720166,
+          "total_ns": 728808
+        },
+        {
+          "ready_ns": 667400,
+          "total_ns": 676035
+        },
+        {
+          "ready_ns": 599777,
+          "total_ns": 608011
+        },
+        {
+          "ready_ns": 614168,
+          "total_ns": 621723
+        },
+        {
+          "ready_ns": 639072,
+          "total_ns": 647315
+        },
+        {
+          "ready_ns": 603736,
+          "total_ns": 611135
+        }
+      ]
+    },
+    {
+      "block": 32,
+      "requested_kib": 64,
+      "dictionary_bytes": 0,
+      "training_ns": 1639,
+      "build_ns": 9507584,
+      "index_bytes": 32768,
+      "one_edit": [
+        {
+          "ready_ns": 973012,
+          "total_ns": 990073
+        },
+        {
+          "ready_ns": 765548,
+          "total_ns": 777744
+        },
+        {
+          "ready_ns": 723387,
+          "total_ns": 735035
+        },
+        {
+          "ready_ns": 638642,
+          "total_ns": 649167
+        },
+        {
+          "ready_ns": 641461,
+          "total_ns": 651866
+        },
+        {
+          "ready_ns": 730576,
+          "total_ns": 742373
+        },
+        {
+          "ready_ns": 681710,
+          "total_ns": 692272
+        }
+      ]
+    },
+    {
+      "block": 32,
+      "requested_kib": 112,
+      "dictionary_bytes": 0,
+      "training_ns": 1838,
+      "build_ns": 9646879,
+      "index_bytes": 32768,
+      "one_edit": [
+        {
+          "ready_ns": 944193,
+          "total_ns": 960060
+        },
+        {
+          "ready_ns": 772954,
+          "total_ns": 785614
+        },
+        {
+          "ready_ns": 776324,
+          "total_ns": 787569
+        },
+        {
+          "ready_ns": 688525,
+          "total_ns": 699500
+        },
+        {
+          "ready_ns": 717027,
+          "total_ns": 728005
+        },
+        {
+          "ready_ns": 697021,
+          "total_ns": 706852
+        },
+        {
+          "ready_ns": 659091,
+          "total_ns": 668684
+        }
+      ]
+    }
+  ]
+}

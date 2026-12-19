@@ -1,0 +1,123 @@
+{
+  "environment": {
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+    "cpu": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+    "python": "3.14.4",
+    "sqlite": "3.46.1",
+    "numpy": "2.5.5",
+    "zstd": "1.5.7",
+    "gcc": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "threads": {
+      "PYTHONHASHSEED": "20261219",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "cache_flushed": false
+  },
+  "seed": 20261219,
+  "corpus": "ko",
+  "input_sha256": {
+    "train": "40d5115879a701751781df721d901abfa736d8db5f89000f2619433f39bf2dd2",
+    "dev": "25ffeb51e6c51ec02c071b60a10188e10005c144110f0d876b26079d80a35bdf"
+  },
+  "samples": [
+    {
+      "trial": 0,
+      "version": "before",
+      "open_ns": 542874915,
+      "rss_before": 48521216,
+      "rss_open": 117010432,
+      "rss_warm": 118304768
+    },
+    {
+      "trial": 0,
+      "version": "after",
+      "open_ns": 402903948,
+      "rss_before": 48648192,
+      "rss_open": 117784576,
+      "rss_warm": 118231040
+    },
+    {
+      "trial": 1,
+      "version": "after",
+      "open_ns": 435973100,
+      "rss_before": 48660480,
+      "rss_open": 117567488,
+      "rss_warm": 118026240
+    },
+    {
+      "trial": 1,
+      "version": "before",
+      "open_ns": 554270307,
+      "rss_before": 48824320,
+      "rss_open": 117174272,
+      "rss_warm": 118468608
+    },
+    {
+      "trial": 2,
+      "version": "before",
+      "open_ns": 535104865,
+      "rss_before": 48644096,
+      "rss_open": 117071872,
+      "rss_warm": 118362112
+    },
+    {
+      "trial": 2,
+      "version": "after",
+      "open_ns": 418932801,
+      "rss_before": 48738304,
+      "rss_open": 117661696,
+      "rss_warm": 118120448
+    },
+    {
+      "trial": 3,
+      "version": "after",
+      "open_ns": 400995798,
+      "rss_before": 48611328,
+      "rss_open": 117518336,
+      "rss_warm": 117972992
+    },
+    {
+      "trial": 3,
+      "version": "before",
+      "open_ns": 520740485,
+      "rss_before": 48709632,
+      "rss_open": 117100544,
+      "rss_warm": 118398976
+    },
+    {
+      "trial": 4,
+      "version": "before",
+      "open_ns": 512577569,
+      "rss_before": 48701440,
+      "rss_open": 117174272,
+      "rss_warm": 118468608
+    },
+    {
+      "trial": 4,
+      "version": "after",
+      "open_ns": 356182946,
+      "rss_before": 48664576,
+      "rss_open": 117538816,
+      "rss_warm": 117993472
+    },
+    {
+      "trial": 5,
+      "version": "after",
+      "open_ns": 392292094,
+      "rss_before": 48791552,
+      "rss_open": 117694464,
+      "rss_warm": 118153216
+    },
+    {
+      "trial": 5,
+      "version": "before",
+      "open_ns": 553121594,
+      "rss_before": 48730112,
+      "rss_open": 117075968,
+      "rss_warm": 118370304
+    }
+  ]
+}
