@@ -22,25 +22,10 @@ from live_compare import FTS5, JAR_HASH, Lucene, MutableTantivy, disk_bytes
 from live_bench import rss
 from indexpier import Index
 
-from standalone_run import ENGINES, FAMILIES, SEED
+from standalone_run import ENGINES, FAMILIES, SEED, document, query
 
 FLAGS = ["-Xms128m", "-Xmx1g", "--enable-native-access=ALL-UNNAMED",
          "--add-modules=jdk.incubator.vector"]
-
-
-def document(i):
-    return (f"request doc{i} system audit trace zone{i%1000} component team{i%10000} "
-            f"cache retry log ticket queue change{(i*167)%65537} issue{(i*331)%8192} file{i%64}")
-
-
-def query(kind, i):
-    if kind == "id":
-        return f"doc{i}"
-    if kind == "pair":
-        return f"team{i%10000} issue{(i*331)%8192}"
-    if kind == "broad":
-        return f"zone{i%1000} file{i%64}"
-    raise ValueError(kind)
 
 
 class Embedded:

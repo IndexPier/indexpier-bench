@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from statistics import median
 
+from standalone_cli import STAGES
 from standalone_memory import PASSES, PUBLIC, READERS, SYNTHETIC
 from standalone_run import ENGINES, SEED, matrix, summarize, validate
 
@@ -140,6 +141,34 @@ def sustained(root):
                        cumulative_ns=median(totals))
 
 
+def cli(root):
+    signature = None
+    for label in ("baseline", "current"):
+        runs = []
+        for trial in range(1, 5):
+            record = json.loads((root / f"{label}-{trial}.json").read_text())
+            if ((record["trial"], record["seed"], record["queries"]) != (trial, SEED, 768)
+                    or record["passages"] not in (10000, 100000, 1000000)
+                    or min(record["editable_bytes"], record["snapshot_bytes"]) < 1
+                    or len(bytes.fromhex(record["hit_sha256"])) != 32):
+                raise ValueError("invalid folder measurements")
+            observed = (record["passages"], record["hit_sha256"])
+            if signature and observed != signature:
+                raise ValueError("folder inputs or ranked results changed")
+            signature = observed
+            runs.append(record)
+        if len({r["version"] for r in runs}) != 1:
+            raise ValueError("mixed CLI versions")
+        for stage in STAGES:
+            times = [r[stage]["elapsed_ns"] for r in runs]
+            peaks = [r[stage]["peak_bytes"] for r in runs]
+            if min(*times, *peaks) < 1:
+                raise ValueError("invalid folder process measurement")
+            yield dict(label=label, version=runs[0]["version"], stage=stage,
+                       passages=signature[0], trials=len(runs), elapsed_ns=median(times),
+                       peak_bytes=median(peaks), peak_min=min(peaks), peak_max=max(peaks))
+
+
 def check_parity(path):
     rows = list(map(json.loads, path.read_text().splitlines()))
     if sorted(r["corpus"] for r in rows) != sorted(PUBLIC):
@@ -193,7 +222,8 @@ def render(folder, path, raw=None):
     """Refresh only the data in the self-contained bilingual report."""
     def numbers(file):
         with (folder / file).open(newline="") as stream:
-            return [{k: v if k in ("engine", "corpus", "revision") else float(v) if v else None
+            keys = ("engine", "corpus", "revision", "version", "label", "stage")
+            return [{k: v if k in keys else float(v) if v else None
                      for k, v in row.items()} for row in csv.DictReader(stream)]
 
     raw = raw or folder
@@ -201,6 +231,8 @@ def render(folder, path, raw=None):
     system = json.loads((raw / "host.json").read_text())
     data = {"host": system, "versions": env,
             "history": numbers("history.csv") if (raw / "history").is_dir() else [],
+            "cli": numbers("cli.csv") if (raw / "cli").is_dir() else [],
+            "compiled": numbers("compiled.csv") if (raw / "compiled").is_dir() else [],
             "memory": numbers("memory.csv"), "throughput": numbers("concurrent.csv"),
             "sustained": numbers("sustained.csv"),
             "build": numbers("m4/summary.csv"), "quality": numbers("quality.csv")}
@@ -217,11 +249,21 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--html", type=Path, help="also write the offline report to this path")
+    parser.add_argument("--cli-only", action="store_true", help="summarize just the cli/ directory")
     args = parser.parse_args()
+    if args.cli_only and args.html:
+        parser.error("the offline report needs the full reader and quality records")
     args.output.mkdir(parents=True, exist_ok=True)
+    if args.cli_only:
+        write(cli(args.root / "cli"), args.output / "cli.csv")
+        raise SystemExit(0)
     check_parity(args.root / "parity.jsonl")
     if (args.root / "history").is_dir():
         write(history(args.root / "history"), args.output / "history.csv")
+    if (args.root / "cli").is_dir():
+        write(cli(args.root / "cli"), args.output / "cli.csv")
+    if (args.root / "compiled").is_dir():
+        write(memory(args.root / "compiled", ("1000000",)), args.output / "compiled.csv")
     (args.output / "m4").mkdir(exist_ok=True)
     write(summarize(args.root / "m4"), args.output / "m4" / "summary.csv")
     write(memory(args.root / "readers"), args.output / "memory.csv")

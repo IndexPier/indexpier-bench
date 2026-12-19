@@ -16,6 +16,8 @@ class StandaloneTests(unittest.TestCase):
     def test_every_release_record_regenerates_its_summary(self):
         report.check_parity(ARCHIVE / "parity.jsonl")
         sources = {
+            "cli.csv": report.cli(ARCHIVE / "cli"),
+            "compiled.csv": report.memory(ARCHIVE / "compiled", ("1000000",)),
             "memory.csv": report.memory(ARCHIVE / "readers"),
             "concurrent.csv": report.concurrent(ARCHIVE / "concurrent"),
             "sustained.csv": report.sustained(ARCHIVE / "sustained"),
@@ -78,3 +80,22 @@ class StandaloneTests(unittest.TestCase):
                 (Path(folder) / name).write_text(json.dumps(run))
                 with self.subTest(problem=problem), self.assertRaises(ValueError):
                     next(report.sustained(Path(folder)))
+
+    def test_cli_comparison_rejects_changed_file_results_or_missing_peaks(self):
+        with TemporaryDirectory() as folder:
+            dest = Path(folder)
+            for src in (ARCHIVE / "cli").glob("*.json"):
+                (dest / src.name).write_bytes(src.read_bytes())
+            bad = dest / "current-4.json"
+            original = bad.read_text()
+            for problem in ("rank", "peak", "revision"):
+                record = json.loads(original)
+                if problem == "rank":
+                    record["hit_sha256"] = "0"*64
+                elif problem == "peak":
+                    record["refresh"]["peak_bytes"] = 0
+                else:
+                    record["version"] = "different"
+                bad.write_text(json.dumps(record))
+                with self.subTest(problem=problem), self.assertRaises(ValueError):
+                    list(report.cli(dest))

@@ -20,6 +20,21 @@ COUNT = 256
 EDITS = 12
 
 
+def document(i):
+    return (f"request doc{i} system audit trace zone{i%1000} component team{i%10000} "
+            f"cache retry log ticket queue change{(i*167)%65537} issue{(i*331)%8192} file{i%64}")
+
+
+def query(kind, i):
+    if kind == "id":
+        return f"doc{i}"
+    if kind == "pair":
+        return f"team{i%10000} issue{(i*331)%8192}"
+    if kind == "broad":
+        return f"zone{i%1000} file{i%64}"
+    raise ValueError(kind)
+
+
 def matrix():
     for trial in range(TRIALS):
         for j, n in enumerate(SIZES):

@@ -17,6 +17,7 @@ The tests run independently. They use generated data or the files you specify. T
 
 **Results on an Apple M4**
 
+- **Folder indexing** · For one million passages in 1,000 generated files, median peak RSS for the IndexPier CLI fell from 972.6 to 71.5 MB between 0.1.0a3 and 0.1.0a4. A read-only export still peaked at 517.8 MB. See the <a href="./results/standalone/cli.csv">per-command peaks and times</a>.
 - **One million short documents** · After 768 searches, a fresh IndexPier process used 491.6 MB in editable mode and 76.4 MB in read-only mode. Lucene used 225.2 MB, Tantivy used 61.9 MB and SQLite FTS5 used 52.4 MB. A read-only export still needed the editable index. See <a href="./results/standalone/memory.csv">reader memory</a> and <a href="./results/standalone/m4/summary.csv">build costs</a>.
 - **Editable index** · For eight public collections, the Zstandard version cut total index size from 89.37 MB to 30.13 MB. A warm pass took 1.33 s instead of 1.64 s. For all 38,536 queries, the top IDs and scores matched a fresh static index in each of five states. The Korean index took longer to reopen (0.47 s versus 0.14 s).
 - **First session** · With 300 distinct terms, a new four-thread RAM index took 132 ms for Korean files and 237 ms for English files. The times include all searches. In-memory SQLite FTS5 took 531 ms and 660 ms. A ripgrep batch took 299 ms and 688 ms. The OS could reuse file data.

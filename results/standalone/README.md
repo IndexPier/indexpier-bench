@@ -29,8 +29,52 @@ The read-only export took 2.08 s after the build. That process peaked at
 files together used 91.8 MB. The read-only file can serve queries on its own.
 An edit requires a new export. Search memory does not predict build memory.
 
+**Folder commands on one million passages**
+
+The comparison above uses the Python API at `aa2c849`. We ran a separate
+test on the IndexPier CLI. Each CLI version indexed 1,000 generated files.
+Each file contained 1,000 passages. Each passage had one synthetic document
+on its first line and 31 empty lines. The CLI also saved paths and previews.
+
+We compared 0.1.0a3 (`bc337b2`) with 0.1.0a4 (`fdbef33`). We alternated
+which version ran first in each pair. The figures are medians of four
+runs per version. See <a href="cli.csv">cli.csv</a> for all eight commands.
+
+- Initial index creation went from **972.6 MB to 71.5 MB** peak RSS, down
+  92.6%. Elapsed time fell from 8.47 s to 7.58 s.
+- A refresh with no changes went from 901.0 MB to 55.7 MB. A refresh with
+  one replacement, one deletion and one insertion also went from 901.0 MB
+  to 55.7 MB. The status command went from 489.0 MB to 52.8 MB.
+- In 0.1.0a4, `freeze` peaked at 517.8 MB and took 4.24 s. One process ran
+  768 searches in 1.31 s with `--db` or 0.20 s with `--snapshot`. Peak RSS
+  was 490.4 MB or 77.1 MB respectively. The files used 274.5 and 218.8 MB.
+
+The earlier CLI built a full inverted index in RAM during the scan and
+discarded it on exit. Both versions rebuild it when an editable search
+process starts. The new scan writes analyzed terms and location records
+as it reads each file. It tracks deleted passages with one byte per slot
+and stages changed terms in a temporary SQLite table. Allow disk space for
+that table. The optimization does not reduce the memory needed to export.
+
+Each measurement covers a new process from launch to exit, including I/O
+and JSON output. A fresh parent reads `getrusage(RUSAGE_CHILDREN)` for its
+only child. The test moves the source and database before snapshot search.
+It compares full results, including ranks, scores, paths, lines and previews.
+All eight runs produced the same digest after excluding the temporary root.
+The final four queries check edit visibility in the editable database.
+The CLI uses zlib. Its process peak and the reader RSS above measure
+different workloads.
+
 **Where this result changes**
 
+- The main runs used installed Python packages without cached bytecode.
+  A second virtual environment had precompiled packages (`.pyc` files).
+  After the same 768 queries on a million documents, RSS was 479.4 MB
+  for the editable reader, 64.9 MB for the read-only reader, 215.4 MB
+  for Lucene, 44.7 MB for Tantivy and 36.8 MB for FTS5.
+  The order stayed the same. Compare <a href="compiled.csv">compiled.csv</a>
+  with <a href="memory.csv">memory.csv</a>. The interpreter and package
+  versions matched. Installation tools and trial times differed.
 - A separate run kept each reader open for 24,576 searches. From the first
   768 queries to the end, the editable reader grew from 491.5 to 503.3 MB.
   Read-only IndexPier went from 76.1 to 83.9 MB. Lucene went from 232.8 to
@@ -120,6 +164,7 @@ target excludes query buffers, SQLite, code and other runtime data.
   IndexPier modes after loading the old database, editing it, reopening it
   and building a new database. It compares seven hits for QA and eleven
   for SciFact, ArguAna and FiQA. Source hashes identify the inputs.
+  Repeating the same checks at `fdbef33` produced identical records.
 
 All memory and disk figures use bytes. One MB is 1,000,000 bytes.
 `ps` reports resident pages. `getrusage` reports the process peak.
@@ -172,7 +217,7 @@ mkdir "$run/core" "$run/old"
 git cat-file -e 166253001e27249b26352fb3c595bb7ba6fba594^{commit} 2>/dev/null || git fetch origin refs/pull/1/head
 git -C ../indexpier archive aa2c849ce9e0d4f8a6160bc05f2bd7e5cdd2db43 | tar -xf - -C "$run/core"
 git archive 166253001e27249b26352fb3c595bb7ba6fba594 -- build_native.py _impact_native.c _live_native.cpp live_index.py text_analysis.py | tar -xf - -C "$run/old"
-"$py" -m pip install -r requirements-comparison.txt JPype1==1.8.1 "$run/core"
+"$py" -m pip install --no-compile -r requirements-comparison.txt JPype1==1.8.1 "$run/core"
 (cd "$run/old" && "$py" -m build_native --live)
 export PATH="$JAVA_HOME/bin:$PATH"
 export PYTHONHASHSEED=20261219 PYTHONDONTWRITEBYTECODE=1
@@ -200,3 +245,44 @@ The suite creates a new directory. It does not rerun historical revisions.
 Use `standalone_memory` for one reader configuration, `standalone_run`
 for editable engines or `standalone_quality` for one engine on all six
 relevance tests. Run them with `--help` for the arguments.
+
+To repeat the second installation condition after the main runs, compile the
+packages in that virtual environment. This changes the environment for future
+runs. The original records stay in `readers/`.
+
+```sh
+"$py" -m compileall -q "$("$py" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
+mkdir "$run/result/compiled"
+for engine in indexpier snapshot lucene tantivy fts5; do
+    "$py" -m standalone_memory "$engine" 1000000 --jar "$jar" > "$run/result/compiled/$engine-1000000.json"
+done
+"$py" -S -m standalone_report "$run/result" "$run/result" --html "$run/report.html"
+```
+
+**Repeat the CLI test**
+
+This test needs neither the public datasets nor a JVM. Start at the
+repository root with the sibling engine checkout. These commands use
+CPython 3.14 and the same C++ build tools as the API test.
+
+```sh
+set -e
+mkdir -p local-results
+cli=$(mktemp -d "$PWD/local-results/folder.XXXXXXXX")
+for rev in bc337b25f9397dda9322cb4f96a4f089ffec71ef fdbef3349e788faaadb987f3a46025924e38c3ed; do
+    dir="$cli/$rev"
+    mkdir "$dir"
+    git -C ../indexpier archive "$rev" | tar -xf - -C "$dir"
+    python3.14 -m venv "$dir/env"
+    "$dir/env/bin/python" -m pip install --no-compile snowballstemmer==3.2.1 pathspec==1.1.1 "$dir"
+done
+export PYTHONHASHSEED=20261219 PYTHONDONTWRITEBYTECODE=1
+python3.14 -S -m standalone_cli "$cli/cli" \
+  "$cli/bc337b25f9397dda9322cb4f96a4f089ffec71ef/env/bin/indexpier" \
+  "$cli/fdbef3349e788faaadb987f3a46025924e38c3ed/env/bin/indexpier"
+python3.14 -S -m standalone_report "$cli" "$cli" --cli-only
+```
+
+Use `--size 10000` for a smaller run. To include the CLI section in a new
+API report, put the eight JSON files in `cli/` under that result directory
+and run `standalone_report` again.
