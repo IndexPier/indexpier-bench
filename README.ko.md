@@ -8,7 +8,7 @@ IndexPier Bench는 AI에 쓸 근거를 찾을 때의 **파일 검색 시간, 입
 - **AI에 근거를 얼마나 보낼까?** 입력 토큰 수로 비용을 추정합니다. 내용을 추릴 때 정답이 담긴 근거까지 빠지는지 확인합니다.
 - **언어에 따라 검색 결과가 달라질까?** <a href="./research/languages.md">네 언어 비교 실험</a>에서 검색어를 나누는 방식에 따라 정답 문단을 찾은 비율, 시간, 토큰 수가 어떻게 달라지는지 확인합니다.
 - **검색이 1만 배 빨라질 수 있을까?** <a href="./research/efficiency.md">ripgrep, SQLite FTS5, BM25S, Tantivy 비교 실험</a>에서 전체 파일을 반복해서 읽는 경우와 색인 조회, 문단 검색을 구분합니다.
-- **문서 하나를 고치면 언제 검색할 수 있을까?** <a href="./research/live-index.md">부분 수정 실험</a>에서 수정부터 새 단어를 찾을 때까지 측정했습니다. <a href="./research/live-index.html">오프라인 보고서</a>에서 Lucene, Tantivy, SQLite FTS5와 비교할 수 있습니다.
+- **문서 하나를 고치면 언제 검색할 수 있을까?** <a href="./research/live-index.md">부분 수정 실험</a>에서 수정부터 새 단어를 찾을 때까지의 시간과 삭제 후 공간 회수를 측정했습니다. <a href="./research/live-index.html">Apple M4 오프라인 보고서</a>에서 Lucene, Tantivy, SQLite FTS5와 비교할 수 있습니다.
 
 <a href="./docs/architecture.ko.svg"><img src="./docs/architecture.ko.svg" alt="파일 검색 실험은 색인 구축 시간과 검색 시간을 재고 파일 ID를 대조합니다. 별도 실험에서 근거를 추린 뒤 입력 토큰 수와 예상 비용, 정답 포함률을 비교합니다."></a>
 
@@ -23,6 +23,10 @@ IndexPier Bench는 AI에 쓸 근거를 찾을 때의 **파일 검색 시간, 입
 - **AI 입력** · 네 언어의 질문 34,272개를 검색하고 프롬프트로 만드는 데 IndexPier는 0.730초, BM25S의 Numba 구현은 1.179초가 걸렸습니다. 문단 선택 규칙을 같게 맞추면 IndexPier의 입력 토큰이 4.73% 적고 정답 구간을 남긴 질문이 229개 많았습니다. 따로 평가한 스페인어에서는 3개 줄었습니다.
 
 <a href="./research/efficiency.html">오프라인 계산기</a>를 내려받아 브라우저에서 열면 단가, 비교 대상, 준비 시간 포함 여부를 바꿔 볼 수 있습니다. <a href="./research/efficiency.md">측정 조건과 재현 명령</a>도 함께 확인하세요.
+
+**Linux x86_64 후속 검증 · LiveIndex**
+
+별도의 단일 코어 순차 환경(Intel i5-9400F, Linux x86_64, CPU 2)에서 `LiveIndex`의 C++ 배치 열기와 삭제 후 공간 회수(`compact()`, `vacuum()`)를 검증했습니다. v1 저장 형식 양방향 호환을 유지한 채 새로 여는 시간이 FiQA에서 50.7%(1,392.96→687.02ms), 한국어에서 27.7%(485.51→351.05ms, 40% 목표 미달·단건 수정 +9.4%) 줄었습니다. 80% 삭제 후 컴팩션은 색인 용량을 74.1~79.9% 회수했고, 연속 ID 모드의 반복 검색은 32.6~50.1% 단축되어 60% 목표에는 미달했습니다(Zstd 공유 사전 파일럿은 13.3% 절감·수정 1.72배 지연으로 기각). GCC 15.2의 ASan·UBSan·LSan 메모리 검사(26/26)를 오류 없이 통과했습니다. 자세한 조건과 수치는 <a href="./research/live-index.md">부분 수정 보고서</a>와 <a href="./results/track-a/README.md">Track A 측정 기록</a>에 있습니다.
 
 **첫 실행 · 파일 검색 방식 비교하기**
 

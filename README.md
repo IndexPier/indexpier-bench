@@ -8,7 +8,7 @@ IndexPier Bench compares **file search time, input tokens and estimated cost** f
 - **How much evidence does the prompt need?** The prompt test estimates cost from the token count. It checks whether the prompt still contains the answer.
 - **How does the language affect search?** The <a href="./research/languages.md">four-language comparison</a> checks how often the search finds the source passage. It also measures time and token use.
 - **Can a search be 10,000 times as fast?** The <a href="./research/efficiency.md">comparison with ripgrep, SQLite FTS5, BM25S and Tantivy</a> separates repeated scans, indexed lookups and passage ranking.
-- **What happens after an edit?** The <a href="./research/live-index.md">live index test</a> measures the time from one edit to the first matching result. The <a href="./research/live-index.html">offline report</a> also compares Lucene, Tantivy and SQLite FTS5.
+- **What happens after an edit?** The <a href="./research/live-index.md">live index test</a> measures the time from one edit to the first matching result and post-delete compaction. The <a href="./research/live-index.html">Apple M4 offline report</a> also compares Lucene, Tantivy and SQLite FTS5.
 
 <a href="./docs/architecture.svg"><img src="./docs/architecture.svg" alt="The file test measures index build time and search time. It checks file IDs. A separate test compares input tokens, estimated input cost and answer coverage."></a>
 
@@ -23,6 +23,10 @@ The tests run independently. They use generated data or the files you specify. T
 - **AI input** · For 34,272 questions in four languages, IndexPier took 0.730 s for search and prompt assembly. BM25S with Numba took 1.179 s. With the same selection rule, IndexPier used 4.73% fewer input tokens and kept answer spans for 229 more questions. In a separate Spanish test, it lost three hits overall.
 
 Download the <a href="./research/efficiency.html">offline calculator</a> and open it in a browser. Change the price, reference system or setup option. See the <a href="./research/efficiency.md">test conditions and commands</a> before you use the results.
+
+**Linux x86_64 follow-up · LiveIndex**
+
+A separate single-core sequential run on Linux x86_64 (Intel i5-9400F, CPU 2) verified C++ batch loading on `open()` and transactional compaction (`compact()` and `vacuum()`) while keeping bidirectional v1 file compatibility. Fresh-process open time fell 50.7% on FiQA (1,392.96 to 687.02 ms) and 27.7% on Korean (485.51 to 351.05 ms, below the 40% target, with +9.4% single-edit latency). After 80% deletions, compaction reclaimed 74.1% to 79.9% of disk space, while dense-ID warm searches fell 32.6% to 50.1% (below the 60% target); a shared Zstd dictionary pilot saved at most 13.3% at 1.72× edit latency and was rejected. All 26 LiveIndex tests passed under GCC 15.2 ASan, UBSan and LSan with zero errors or leaks. See the <a href="./research/live-index.md">live index note</a> and <a href="./results/track-a/README.md">Track A records</a>.
 
 **Run the file search test**
 

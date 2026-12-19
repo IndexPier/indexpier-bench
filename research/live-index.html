@@ -219,7 +219,9 @@ function draw(){
  tr("외부 엔진 비교에서는 검색기를 열어 두고 단어 교체와 길이 증가를 30번씩 번갈아 처리했습니다. P95는 30개를 오름차순으로 정렬한 29번째 값입니다. 32개 질문에는 프롬프트 작성과 토큰 계산 시간이 들어가지 않습니다.",
  "The engine test alternates 30 swaps and 30 extensions with open writers. P95 is observation 29 of 30 sorted times. The 32 follow-up searches exclude prompt assembly and token counts."),
  tr("입력 비용은 adaptive7로 고른 원문과 출처, 질문, 지시문을 o200k_base로 센 결과입니다. 동일한 순위가 나오도록 보장한 비교는 IndexPier의 두 색인 사이에서만 수행했습니다.",
- "Input counts use adaptive7 and o200k_base on instructions, questions, passages and citations. Exact ranking equivalence applies only to the two IndexPier index designs.")];
+ "Input counts use adaptive7 and o200k_base on instructions, questions, passages and citations. Exact ranking equivalence applies only to the two IndexPier index designs."),
+ tr("이 오프라인 보고서는 Apple M4에서 측정한 공개 자료 8종(results/2026-12-19/live) 전용입니다. Linux x86_64 단일 코어 환경에서 별도 검증한 C++ 배치 열기, 삭제 후 공간 회수(compact·vacuum), Zstd 공유 사전 기각 결과는 저장소의 research/live-index.md와 results/track-a/README.md에 분리해 기록했습니다.",
+ "This offline report covers only the eight-collection Apple M4 run (results/2026-12-19/live). Separate single-core Linux x86_64 benchmarks for C++ batch open, compaction (compact and vacuum) and the rejected Zstd dictionary pilot are documented in research/live-index.md and results/track-a/README.md.")];
  el("methods").innerHTML=methods.map(t=>"<p>"+t+"</p>").join("");
 }
 el("language").onclick=()=>{document.documentElement.lang=tr("en","ko");setup()};
