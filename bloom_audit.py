@@ -14,10 +14,13 @@ from indexpier_bench import BLOOM_POLICIES, FOLDERS, bloom_mask, document_bytes
 
 
 def token_documents(seed, files_per_folder):
-    rng = random.Random(seed)
+    return token_block(random.Random(seed), files_per_folder, FOLDERS)
+
+
+def token_block(rng, files_per_folder, folders):
     rows = {}
-    byte_count = (FOLDERS * files_per_folder + 7) // 8
-    for doc in range(FOLDERS * files_per_folder):
+    byte_count = (folders * files_per_folder + 7) // 8
+    for doc in range(folders * files_per_folder):
         content = document_bytes(rng, doc % files_per_folder)
         offset, bit = divmod(doc, 8)
         for token in set(content.split()):
@@ -35,16 +38,16 @@ def positions(token, width, probes):
         bits ^= low
 
 
-def false_positives(rows, files_per_folder, width, probes):
+def false_positives(rows, files_per_folder, width, probes, prefix=b""):
     columns = [0] * (width * 8)
     for token, docs in rows.items():
-        for bit in positions(token, width, probes):
+        for bit in positions(prefix + token, width, probes):
             columns[bit] |= docs
     counts = []
     for number in range(2 * files_per_folder):
         token = f"key{number:03}".encode()
         candidates = -1
-        for bit in positions(token, width, probes):
+        for bit in positions(prefix + token, width, probes):
             candidates &= columns[bit]
         truth = rows.get(token, 0)
         if candidates & truth != truth:

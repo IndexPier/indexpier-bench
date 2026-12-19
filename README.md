@@ -139,3 +139,40 @@ The timed runs are in `results/macos-arm64-layouts-100k.json` and `results/macos
 - The separate audit recreates the seeded tokens in memory and transposes the filter bits into document sets. It intersects sets for each of 5,000 present and 5,000 absent IDs. This counts possible extra reads without timing or opening files. It verifies candidate counts against every timed Bloom query in every trial.
 - FP rate is the number of incorrect candidates divided by the number of nonmatching file–query pairs. This differs from the share of incorrect final answers. `above_half` counts IDs with more than 50,000 incorrect candidates in the 100,000-file run.
 - The toy vocabulary is shared across files. A query that collides with common words can produce many candidates at once. Repeating a trace measures timing variation, not the diversity of possible query terms. Treat these results as specific to this corpus, seed and workload.
+
+**Do different Bloom mappings per folder reduce extreme false positives?**
+
+The worst false-positive rate fell from 99.936% to 10.053% on 100,000 synthetic files. The original mapping remains the default. Splitting the mapping missed the 5% target, increased the count of queries above that threshold and made the standard trace slower.
+
+```sh
+python3 -m bloom_seeds --files-per-folder 63 --trials 1
+mkdir -p local-results
+python3 -m bloom_seeds --json > local-results/seeds.json
+```
+
+The reference run in `results/macos-arm64-seeds-100k.json` uses corpus seed 20261219. Mapping `null` is the original shared mapping. The primary comparison uses mapping 0, fixed before measurement. Both use 64 bytes per file, six probes and the same bit-sliced layout. In the split version, build and lookup prepend `indexpier/{mapping}/{folder}/` to each token before hashing. The synthetic folder ID is stable. Real deployments would need persistent IDs or an index rebuild when the mapping changes.
+
+```text
+Metric                                Shared      Per folder (0)
+Logical index bytes                6,400,000           6,400,000
+Pooled FP rate                      0.13345%            0.18348%
+99.9th percentile FP rate            99.865%              5.120%
+Highest FP rate                      99.936%             10.053%
+IDs above 5% FP                           11                 118
+Source reads per trace                 2,018              12,035
+Median time for 60 queries            126.19 ms           470.11 ms
+Median query P95                        4.28 ms            15.14 ms
+```
+
+The audit checks 5,000 present and 5,000 absent IDs per mapping. Pooled FP divides false candidates by 999,900,000 nonmatching file–ID pairs. For a single ID the denominator is 99,980 files when present and 100,000 when absent. The measured false positives are extra source reads. Each timed query also checks the final IDs after source verification.
+
+The 60-query trace is the same as the layout experiment. Three paired trials alternate execution order and exclude setup from query timings. Two stress IDs selected by the audit were replayed separately against both indexes. On the original worst ID, `key8647`, false candidates dropped from 99,936 to 58. On the new worst ID, `key6210`, they rose from zero to 10,053. Folders 13 and 16 accounted for 4,998 and 4,989 of these, respectively. Nearly identical vocabularies still cause correlated matches within each folder.
+
+As a sensitivity check, mappings 0–4 were also evaluated with each mapping's folder-zero prefix shared by all folders. Across those five matched controls, worst FP ranged from 99.920% to 99.963% shared and from 9.997% to 10.121% split. Only the original and split mapping 0 were timed. The corpus and trace are synthetic and highly repetitive. These figures do not predict latency on arbitrary documents.
+
+**Related work**
+
+COBS describes the shared bit positions used to query many signatures at once. This experiment keeps that property within each folder. RAMBO uses different functions across repeated tables for multiple-set membership. Our implementation partitions by folder and stores each file once. Neither paper supplies the measurements above.
+
+- COBS, section on bit-sliced signatures — https://arxiv.org/abs/1905.09624
+- RAMBO, independent tables — https://arxiv.org/abs/1910.02611

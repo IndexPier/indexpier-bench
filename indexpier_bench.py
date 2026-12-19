@@ -92,7 +92,12 @@ def set_bits(bits):
         bits ^= low
 
 
-def sliced_data(docs, width, probes):
+def folder_prefix(seed, folder):
+    """Derive a reproducible namespace from the stable synthetic folder ID."""
+    return b"" if seed is None else f"indexpier/{seed}/{folder}/".encode("ascii")
+
+
+def sliced_data(docs, width, probes, prefix=b""):
     """Pack one column per Bloom bit. Bit j within a column denotes file j."""
     stride = (len(docs) + 7) // 8
     data = bytearray(stride * width * 8)
@@ -111,7 +116,7 @@ def sliced_data(docs, width, probes):
         columns = [0] * (width * 8)
         for token, ids in postings.items():
             files = int.from_bytes(ids, "little")
-            for position in set_bits(mask_for(token, width, probes)):
+            for position in set_bits(mask_for(prefix + token, width, probes)):
                 columns[position] |= files
         for position, files in enumerate(columns):
             offset = position * stride + start // 8
@@ -120,13 +125,15 @@ def sliced_data(docs, width, probes):
 
 
 class FolderIndexes:
-    def __init__(self, root, paths, *, width=BLOOM_BYTES, probes=6):
+    def __init__(self, root, paths, *, width=BLOOM_BYTES, probes=6, folder_seed=None):
         if width <= 0 or not 1 <= probes <= 12:
             raise ValueError("Bloom filters require a positive byte width and 1–12 probes")
         self.width = width
         self.probes = probes
         self.root = root
         self.paths = paths
+        self.prefixes = [folder_prefix(folder_seed, i) for i in range(len(paths))]
+        self.folder_seed = folder_seed
         self.indexes = {}
         self.maps = {}
         self.builds = 0
@@ -140,23 +147,23 @@ class FolderIndexes:
         docs = self.paths[folder]
         path = self.root / f"{folder}.bloom"
         if policy == "sliced":
-            data = sliced_data(docs, self.width, self.probes)
+            data = sliced_data(docs, self.width, self.probes, self.prefixes[folder])
         else:
-            data = self.row_data(docs)
+            data = self.row_data(docs, self.prefixes[folder])
         self.peak_bytes += path.write_bytes(data)
         if policy in ("mapped", "sliced") and data:
             with path.open("rb") as source:
                 self.maps[folder] = mmap(source.fileno(), 0, access=ACCESS_READ)
         self.builds += 1
 
-    def row_data(self, docs):
+    def row_data(self, docs, prefix):
         # The same identifiers appear in every folder. Use one filter per file.
         mask_for = lru_cache(maxsize=2048)(bloom_mask)
         data = bytearray()
         for path in docs:
             signature = 0
             for token in set(path.read_bytes().split()):
-                signature |= mask_for(token, self.width, self.probes)
+                signature |= mask_for(prefix + token, self.width, self.probes)
             data.extend(signature.to_bytes(self.width, "little"))
         return data
 
@@ -186,9 +193,12 @@ class FolderIndexes:
                     yield j
 
     def bloom_search(self, scope, token, needle, policy, capture):
-        mask = bloom_mask(token, self.width, self.probes)
+        if self.folder_seed is None:
+            mask = bloom_mask(token, self.width, self.probes)
         matches = []
         for folder in scope:
+            if self.folder_seed is not None:
+                mask = bloom_mask(self.prefixes[folder] + token, self.width, self.probes)
             docs = self.paths[folder]
             self.bloom_checks += len(docs)
             for j in self.candidates(folder, mask, policy):
