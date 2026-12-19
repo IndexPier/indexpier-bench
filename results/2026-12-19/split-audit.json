@@ -1,0 +1,37 @@
+{
+  "seed": 20261219,
+  "selected_articles": 647,
+  "reserved_articles": 770,
+  "shared_articles": 0,
+  "shared_questions": 0,
+  "shared_context_questions": 8,
+  "repeated_questions": 46,
+  "original": 18573,
+  "strict_subset": 18519,
+  "results": {
+    "full5": {
+      "hits": 17667,
+      "coverage": 0.9539931961768994,
+      "total_tokens": 31976266,
+      "mean_tokens": 1726.6734704897672
+    },
+    "gate40": {
+      "hits": 17661,
+      "coverage": 0.9536692046006804,
+      "total_tokens": 24389544,
+      "mean_tokens": 1317.0011339705168
+    },
+    "gate60": {
+      "hits": 17607,
+      "coverage": 0.9507532804147092,
+      "total_tokens": 15683935,
+      "mean_tokens": 846.9104703277715
+    },
+    "gate70": {
+      "hits": 17517,
+      "coverage": 0.945893406771424,
+      "total_tokens": 12720780,
+      "mean_tokens": 686.9042604892272
+    }
+  }
+}
