@@ -2,23 +2,61 @@
 
 **English** · <a href="./README.ko.md">한국어</a>
 
-How much does it cost to find and send the right evidence to an AI model? IndexPier measures retrieval latency, prompt tokens, retained answer spans and index size. The experiments cover exact file search and ranked Korean passage retrieval. The two tasks use different success criteria.
+IndexPier Bench measures how long it takes to find passages and prepare a prompt for an AI model. It counts the input tokens and estimates their cost. It also checks whether the prompt contains a known answer.
 
-**Start with the Korean report**
+**Results for 18,573 Korean questions**
 
-Open `research/2026-12-19.html` locally. It is a self-contained calculator. Change the monthly question volume or the price per million input tokens to estimate input spend. No API key, internet connection or document access is needed to view the results.
+The test compares two ways to prepare a prompt. The first uses all five passages that SQLite returns. The second uses stored scores to find passages and removes passages with low scores.
 
-- On 18,573 questions from 770 source articles excluded from threshold selection, limiting evidence to the top five passages scoring at least 60% of the best BM25 score reduced mean input from 1,726.53 to 847.16 tokens. Annotated answer-span coverage went from 95.38% to 95.05%. The retriever already missed 859 source passages and the filter dropped 60 more.
-- With those same questions, the median of three P95 retrieval-and-assembly measurements was 13.069 ms for SQLite FTS5 with five full passages and 0.444 ms for precomputed 64-bit scores with filtering. Including local token counting gave 13.605 and 0.839 ms. The two rankers returned identical top-five orderings in these trials. Filtering alone did not produce the speedup.
-- The score index used 21.26 MB on disk, versus 8.98 MB for FTS5. In a separate 300-question probe, median process RSS growth from opening and using the ranker was 52.6 MiB versus 6.8 MiB. Higher startup cost was recovered after an estimated 50–57 queries at the measured mix. The workload assumes a static corpus with passages in memory.
-- The comparison uses the same 10,645 candidate passages for each question. A separate 5,774-question development evaluation used a 70% cutoff selected earlier. We kept that result, including its failures. The notebook explains how the two evaluation sets relate.
-- Eight additional questions had source text identical to passages used in earlier evaluations and 46 were repeated question strings within the sample. Excluding those 54 cases in a follow-up check left 18,519 questions, 50.95% fewer tokens and a 0.324 percentage point drop in span coverage. See `results/2026-12-19/split-audit.json`.
-- The cost calculation uses an illustrative uncached input rate of USD 0.15 per million tokens. No model was called. Answer correctness, output tokens and generation latency are unmeasured.
-- A literal-token scan is a separate benchmark. The largest observed file-scan speedup depends heavily on index reuse and the choice of a file or RAM baseline. These measurements do not establish a general 10,000× speedup.
+- **Estimated input cost** for 10,000 questions decreased from **USD 2.59 to USD 1.27**. This example uses USD 0.15 per million input tokens without a cache discount.
+- **Time for search and prompt assembly** decreased from **13.069 ms to 0.444 ms** at the 95th percentile (P95). P95 is the value at the 95% position when you put the times in increasing order.
+- **Mean input per question** decreased from **1,726.53 to 847.16 tokens**. The filter removed 50.93% of the input tokens.
+- **Answer coverage** decreased from **95.38% to 95.05%**. The filter removed the answer for 60 more questions.
 
-**Verify existing measurements offline**
+The test runs locally. It does not call an AI model or measure answer accuracy, output tokens or response time for text generation.
 
-The reporting scripts use the standard library. Run from the repository root with Python 3.14 to match the recorded environment.
+**How the search works**
+
+Each question uses the same 10,645 passages from KorQuAD 1.0. BM25 gives a passage a score for the search terms that it contains. The search returns up to five passages in order of score.
+
+<a href="./docs/architecture.svg"><img src="./docs/architecture.svg" alt="SQLite FTS5 supplies the same results to full5 and gate60. Both gate60 paths use 847.16 tokens on average. Stored scores reduce P95 time from 13.065 ms to 0.444 ms."></a>
+
+**Why does the token count decrease?** `full5` keeps all five passages. `gate60` keeps a passage if its score is at least 60% of the highest score. For example, if the highest score is 10, the filter keeps scores of 6 or more.
+
+**Why does the search take less time?** SQLite FTS5 calculates scores for each question. `ImpactIndex` calculates each term's contribution to the score when it builds the index. At search time, it adds the stored values for the terms in the question. FP64 means that the index stores each value as a 64-bit number.
+
+**How does the test check coverage?** The dataset gives the location of each answer in its source passage. The test counts a question as covered if the prompt contains a complete answer at that location. The search and the filter do not use the answer locations.
+
+<details>
+<summary><strong>Measurement conditions and limits</strong></summary>
+
+**Questions.** The 18,573 questions come from 770 articles. We kept these articles out of the sample for filter selection. A separate test used 5,774 development questions and an earlier limit of 70%. The research log includes the failures from that test.
+
+**Coverage.** The search missed the source passage for 859 questions. The filter removed the source passage for another 60 questions. We counted tokens for all questions, including these failures.
+
+**Repeated text.** Eight questions had the same source text as passages in earlier tests. The sample also contained 46 repeated questions. After we removed these 54 cases, 18,519 questions remained. The filter saved 50.95% of the tokens and decreased coverage by 0.324 percentage points. The counts are in <a href="./results/2026-12-19/split-audit.json">split-audit.json</a>.
+
+**Time.** Each time in the diagram is the median of three P95 values. The timer includes search and prompt assembly. If the timer includes the time to count tokens locally, P95 decreases from 13.605 ms to 0.839 ms. Both the 32-bit and 64-bit indexes gave the same top-five order as FTS5 in all three trials.
+
+**Space.** The 64-bit index used 21.26 MB on disk. FTS5 used 8.98 MB. A separate test measured the change in resident memory (RSS) after the program opened the index and ran 300 questions. The median increase was 52.6 MiB for the 64-bit index and 6.8 MiB for FTS5.
+
+**Setup time.** The program kept the passages in memory. The passages did not change during the test. The 64-bit index took more time to build and open. After 50 to 57 questions, the estimated time savings equaled that extra time.
+
+</details>
+
+**Estimate your input cost**
+
+1. Open `research/2026-12-19.html` in a local browser.
+2. Enter the number of questions per month.
+3. Enter the price in USD per million input tokens.
+
+The calculator has Korean labels. The file contains the measurements. It works offline without an API key or access to your documents.
+
+**Check the recorded results**
+
+The check uses the Python standard library. Python 3.14 matches the test environment.
+
+Run these commands from the repository root.
 
 ```sh
 mkdir -p local-results
@@ -28,11 +66,26 @@ python3 -m render_report --check
 python3 -m unittest -q
 ```
 
-The check recalculates the paired results and uncertainty intervals from recorded per-question arrays. It cannot independently recover the text or verify fresh machine timings. `research/2026-12-19.md` gives the commands to repeat the measurements, including dataset download, input checksums, the order of configuration selection and the limitations. `research/references.md` lists papers and the source of each modeling choice.
+If the summary files agree, `diff` shows no output. The next command prints `Report data verified`. The check uses the recorded values for each question to calculate differences and uncertainty intervals. It cannot recover the source text or measure the speed of your computer.
 
-**Repeat the Korean experiments**
+<details>
+<summary><strong>How the code checks the report</strong></summary>
 
-Use an isolated Python 3.14 environment with SQLite FTS5. NumPy enables precomputed scoring and tiktoken enables prompt counts. The first tokenizer run downloads the encoding dictionary. `requirements-research.txt` pins the versions used. The source JSON and any generated passages stay outside version control.
+<a href="./docs/report-flow.svg"><img src="./docs/report-flow.svg" alt="The test programs produce trial data. The offline check compares a new summary with the stored summary. The report check compares the stored summary with the HTML data."></a>
+
+- <a href="./impact_bench.py">impact_bench.py</a> compares <a href="./passage_rank.py">SQLite FTS5</a> with <a href="./impact_index.py">ImpactIndex</a>. Both use <a href="./context_bench.py">context_bench.py</a> to prepare prompts and check answer locations.
+- <a href="./search_bench.py">search_bench.py</a> and <a href="./group_bench.py">group_bench.py</a> test exact searches. They use the file generator in <a href="./indexpier_bench.py">indexpier_bench.py</a>.
+- <a href="./research_check.py">research_check.py</a> reads the recorded trials. The commands above write a new summary to `local-results/` and compare it with the <a href="./results/2026-12-19/summary.json">stored summary</a>.
+- <a href="./render_report.py">render_report.py</a> uses the stored summary to update the data in the HTML file. With `--check`, it compares the data and keeps the file unchanged.
+
+</details>
+
+<details>
+<summary><strong>Run the Korean passage test with new measurements</strong></summary>
+
+The test requires Python 3.14 with SQLite FTS5. The commands create a virtual environment and install the versions in `requirements-research.txt`. NumPy adds the stored scores. At first use, tiktoken downloads the dictionary for `o200k_base`. It uses this dictionary to count the input tokens.
+
+Run these commands from the repository root.
 
 ```sh
 python3.14 -m venv .venv
@@ -47,29 +100,73 @@ export TIKTOKEN_CACHE_DIR="$PWD/local-results/tiktoken"
 .venv/bin/python -m unittest -q
 ```
 
-The KorQuAD 1.0 input files are published by LG CNS at https://korquad.github.io/category/1.0_KOR.html under CC BY-ND 2.0 KR. Only numerical measurements and experiment code are included here. We used paragraph retrieval as our own task. This is not a submission to the official reading comprehension leaderboard.
+The command writes one trial to `local-results/paired.json`. Git ignores `local-results/`. The research log gives the checksums and the commands for all three trials.
 
-**Run the original synthetic benchmark**
+LG CNS distributes KorQuAD 1.0 under CC BY-ND 2.0 KR.
+https://korquad.github.io/category/1.0_KOR.html
 
-Use Python 3.10+ with SQLite FTS5. The synthetic benchmark requires no third-party packages. It creates a temporary corpus, checks every result against known file IDs and removes its own temporary files on exit. It never scans your documents.
+This repository contains the test code and measurements. It excludes the source JSON files and passages. We defined a separate passage search task. We did not submit these results to the official reading comprehension competition.
+
+</details>
+
+**Find a file by its ID**
+
+This separate test creates 2,000 temporary files in 20 folders. It checks each result against the expected file IDs. It removes its temporary files when it stops. It does not search your documents.
+
+The test requires Python 3.10 or later with SQLite FTS5. It uses only the standard library.
+
+Run the test from the repository root.
 
 ```sh
 python3 -m indexpier_bench --trials 1 --global-percent 0
 python3 -m unittest -v
 ```
 
-Run the seven policies across all query scopes and save the per-trial measurements.
+**How a Bloom filter selects files**
+
+A Bloom filter uses bits to identify files that can contain a search term. Each file has a set of bits called a signature. If a necessary bit is zero, the file cannot contain the term.
+
+The bit-sliced index puts the same bit from each file in one column. The search reads the columns for the query. It checks the source text only for files with a 1 in every selected column.
+
+<a href="./docs/bit-sliced.svg"><img src="./docs/bit-sliced.svg" alt="For key552, six columns select files 39, 552 and 4106 in folder 0. Only file 552 contains the ID."></a>
+
+For `key552`, the filter selected three files in folder 0. Only file 552 contained the ID. Files 39 and 4106 were **false positives**. Each false positive costs one extra file read.
+
+The diagram shows six files from a separate check with 5,000 files in folder 0. It uses seed `20261219`, 64 bytes per file and six bit positions. The check is separate from the 60 timed queries.
+
+**File search experiments**
+
+<details>
+<summary><strong>1. How often does a query search all folders?</strong></summary>
+
+A local query searches one folder. A global query searches all 20 folders. Each folder has 100 files. Each file contains 300 Korean words and one ID such as `key007`. Each query in this test matches one file in each folder that it searches.
+
+**The seven methods**
+
+- `scan` reads each file in the search area for each query.
+- `full` builds a SQLite FTS5 index for each folder before the first query. The index does not store the file text.
+- `lazy` builds the index for a folder at first use. It keeps the index for later queries.
+- `fixed4` builds indexes for folders 0 to 3 before the first query.
+- `adapt4` counts access to each folder in the last 12 queries. After each query, it selects the four folders with the most uses. If counts are equal, it gives priority to folders that already have an index. A folder needs at least three uses to get an index. If all four slots are full, the program removes an index with the lowest count.
+- `bloom` writes one file of signatures per folder before the first query. It checks each signature in the search area.
+- `sliced` reads the columns for the query from each folder in the search area.
+
+Both `fixed4` and `adapt4` read the files directly in folders without an index. The limit of four applies to folders. The size of each index can change.
+
+**Query order**
+
+For the first 30 queries, local searches cycle through folders 0 to 3. This gives `fixed4` an initial advantage. The next 30 queries use folders 4 to 7 for local searches. A seed sets the search terms and the positions of the global queries. The program changes the order of the methods in each trial.
+
+To save results for all seven methods, run these commands.
 
 ```sh
 mkdir -p local-results
 python3 -m indexpier_bench --global-percent 0 25 50 75 100 --trials 3 --seed 20261219 --json > local-results/run.json
 ```
 
-**What changes when one query can touch every folder?**
+**Results for six methods**
 
-The following six-policy baseline predates the sliced layout. In this Apple M4 run, lazy indexing finished first when all queries named a folder. The first global query forced it to index every remaining folder. The Bloom filter had the lowest median total at 25% and 50% global queries. With every query global, full indexing spent more time on setup but finished the trace sooner than Bloom.
-
-Median total milliseconds for a 60-query trace, including startup and any index builds.
+We measured these six methods before we added `sliced`. The values show the median total time in milliseconds for 60 queries on an Apple M4. The total includes setup and index builds.
 
 ```text
 Global queries    0%     25%     50%     75%    100%
@@ -81,45 +178,51 @@ adapt4        135.64  697.79 1276.47 1802.33 2341.87
 bloom         147.31  172.77  190.60  218.97  242.50
 ```
 
-The six-policy run is in `results/macos-arm64-bloom.json`. It used Python 3.14.4 and SQLite 3.53.0, with three trials per condition and 5,400 verified searches. Small differences can be noise. The original five-policy measurements remain in `results/macos-arm64.json`.
+- For local queries only, `lazy` had the shortest total time. The first global query made it build all remaining indexes.
+- At 25% and 50% global queries, `bloom` had the shortest total time.
+- At 100% global queries, `full` took more time for setup than `bloom`. The total time for all 60 queries was shorter for `full`.
 
-**What Bloom saves**
+We used Python 3.14.4 and SQLite 3.53.0. Three trials per condition gave 5,400 checked searches. Small differences can come from changes in system load.
 
-Each identifier occurs in every folder, so a folder-level filter would rule out none of them. Instead, each file gets a 512-bit signature. For each distinct whitespace-delimited token, six 16-bit values from a 12-byte BLAKE2b digest select six bit positions modulo 512. A missing bit rules out a file. Candidates must pass an exact check against the original bytes.
+The results for six methods are in `results/macos-arm64-bloom.json`. The earlier results for five methods are in `results/macos-arm64.json`.
 
-Across 60 global searches, Bloom read 1,200 source files during the queries versus 120,000 for direct scanning. Building the filters still read every file once. Each global search also read all 20 filter files. The filters occupied 125 KiB versus 1,272 KiB for full FTS5. After setup, global query P95 was 1.74 ms for Bloom and 0.22 ms for full FTS5.
+**What the filter saves**
 
-The timed trace only queries existing IDs. In a separate check of 900 absent IDs (`key100` through `key999`), 2,498 of 1,800,000 file checks passed the filter. One ID, `key330`, accounted for 1,998 candidates. Files share most of their vocabulary, so false positives can cluster. Exact verification returned zero matches for every absent ID.
+Each ID occurs in every folder. A filter for a complete folder cannot exclude any folder. The default filter gives each file a 512-bit signature.
 
-**Policies**
+The program splits text at spaces and other whitespace. For each different term, it divides a 12-byte BLAKE2b value into six 16-bit numbers. The remainder after division by 512 gives each bit position. The program checks the original bytes of each candidate file.
 
-- `scan` reads files directly in Python for every query.
-- `full` builds a contentless SQLite FTS5 index for every folder before the first query.
-- `lazy` builds each folder's index on first access and keeps it.
-- `fixed4` prebuilds folders 0–3. This gives it an advantage during the first half of the local trace.
-- `adapt4` tracks folder access over the last 12 queries. After each query it considers the four most frequent folders, favoring resident indexes on ties. It builds an index after at least three appearances and evicts a least-used index when full.
-- `bloom` writes one binary file per folder up front and checks per-file signatures on every query.
-- `sliced` stores one column of file IDs per Bloom bit and checks only the columns selected by the query.
+For 60 global queries, `bloom` read 1,200 source files and `scan` read 120,000. The program also read all files once to build the filters. Each global query read all 20 filter files.
 
-Both four-folder policies scan any remaining folders in scope. The cap limits folder count, not bytes.
+The filters used 125 KiB. The full FTS5 indexes used 1,272 KiB. After setup, P95 for a global query was 1.74 ms for `bloom` and 0.22 ms for `full`.
 
-**Measurement protocol**
+A separate check used 900 missing IDs from `key100` to `key999`. The filter selected 2,498 candidates in 1,800,000 file checks. One ID, `key330`, gave 1,998 of those candidates. The source checks found zero matches for all 900 IDs.
 
-Each folder contains 100 files. Each file contains 300 sampled Korean words and one space-delimited ASCII identifier. Exactly one file per folder matches each query. Local queries cycle through folders 0–3 for the first 30 steps and 4–7 thereafter. A global query searches all 20 folders. The seed fixes the terms and which steps become global. Policy order is shuffled for each trial.
+**Output fields**
 
-- `total_ms` includes setup, result validation and policy maintenance. Corpus generation and final cleanup are excluded.
-- `setup_ms` measures prebuilding. `first_ms` includes setup plus the first query. `p95_ms` uses the nearest rank over 60 queries, including on-demand builds and excluding setup.
-- `scans` counts source-file reads at query time, including candidate verification. It excludes setup and index reads.
-- `builds` counts folder indexes built. `peak_db_bytes` measures the peak combined logical size of live SQLite or Bloom index files, excluding journals and memory.
-- `bloom_checks` counts logical file signatures covered, including signatures tested together by column. `false_positives` (FP) counts candidates rejected by exact verification. Both counters are zero for other policies.
+- `total_ms` includes setup, result checks and index maintenance. It excludes file generation and final cleanup.
+- `setup_ms` measures the initial index builds. `first_ms` includes setup and the first query.
+- `p95_ms` uses the nearest rank for 60 query times. It includes index builds during a query. It excludes setup.
+- `scans` counts source files that the program reads during queries. It includes candidate checks and excludes setup and index reads.
+- `builds` counts the folder indexes that the program builds.
+- `peak_db_bytes` gives the largest total size of the active index files. It excludes journal files and memory.
+- `bloom_checks` counts all file signatures in the search area, including those that the program checks together.
+- `false_positives` counts candidates that fail the source check. Both Bloom counters stay at zero for methods without a Bloom filter.
 
-The runner reads every file once before measurement and uses fresh databases for each trial. This is a warm-cache experiment on exact identifiers. It does not measure natural-language relevance, incremental updates, cold starts after reboot, or AI token usage.
+The program reads each file once before it starts the timer. Each trial uses new indexes. The operating system can keep file data in memory. This test excludes changes to files, the first search after a restart, language relevance and AI token counts.
 
-**100,000 files · Bloom filter sizes and probes**
+</details>
 
-On Apple M4, the original 64-byte, six-probe configuration used **84.4% less index space** than full FTS5. It built faster, but each lookup had to check every file signature. After setup, 60 global searches took 2.269 seconds with Bloom and 0.019 seconds with FTS5. The small gap in total time is workload-dependent.
+<details>
+<summary><strong>2. How much space does a Bloom filter save on 100,000 files?</strong></summary>
 
-Median of three trials per configuration. The FP column comes from a separate 10,000-ID audit. Timings cover the 60-query trace. Each column is summarized independently.
+The default Bloom filter used **84.4% less disk space** than the full FTS5 index on an Apple M4. It used 64 bytes per file and checked six bit positions per query. Each check of one bit position is a probe.
+
+The filter took less time to build. After setup, 60 global queries took 2.269 seconds with the filter and 0.019 seconds with FTS5. The number of queries changes the total time for each method.
+
+**Results**
+
+Each time or size is the median of three trials for that column. The times include 60 queries per trial. The last column gives the false positive (FP) rate for a separate check of 10,000 IDs.
 
 ```text
 Config   Disk MiB   Build s   Search s   Total s   P95 ms   Audit FP
@@ -135,13 +238,19 @@ fts5        39.13     9.355      0.019     9.373     0.35           -
 128B/9      12.21     7.032      3.127    10.188    54.64   0.000170%
 ```
 
-At 32 bytes, the nine-probe filter generated 348,742 false candidates in the timed trace, compared with 13,054 for three probes. Three IDs accounted for nearly 300,000 of those extra reads. At 128 bytes, nine probes produced no false candidates on the timed sample but still produced 1,699 in the broader audit.
+At 32 bytes, nine probes gave 348,742 false positives during the timed queries. Three probes gave 13,054. Three IDs caused almost 300,000 of the additional file reads.
 
-The original 64-byte filter with six probes had 11 IDs for which more than half the corpus passed incorrectly. The 128-byte variants with six or nine probes had none. The broader audit illustrates why latency from the short trace alone is insufficient to choose filter parameters.
+At 128 bytes, nine probes gave zero false positives in the timed queries. The separate check found 1,699 false positives with the same filter.
 
-Raw data from the 1,800 verified timed searches is in `results/macos-arm64-100k.json`. The candidate counts are in `results/macos-arm64-100k-audit.json`. The test corpus and filter files are generated locally.
+With 64 bytes and six probes, 11 IDs gave false positives for more than half the files. With 128 bytes and six or nine probes, no ID did this. The short test can miss queries that cause many file reads.
 
-Run the size experiment independently of the original 2,000-file benchmark. The default creates 100,000 temporary files. To check compatibility first, use `--files-per-folder 60 --trials 1`.
+The program checked 1,800 timed searches. `results/macos-arm64-100k.json` contains the times. `results/macos-arm64-100k-audit.json` contains the candidate counts.
+
+**Run the size test**
+
+The default test creates 100,000 temporary files. It runs separately from the test with 2,000 files.
+
+For a small test, add `--files-per-folder 60 --trials 1` to the `bloom_sweep` command.
 
 ```sh
 mkdir -p local-results
@@ -149,13 +258,24 @@ python3 -m bloom_sweep --json > local-results/sweep.json
 python3 -m bloom_audit local-results/sweep.json > local-results/audit.json
 ```
 
-Omit `--json` for a terminal summary. The full experiment compares nine configurations with SQLite FTS5 over the same files. The order changes in each of three trials. Each trial starts with fresh indexes and uses the same global trace of 30 present and 30 absent identifiers. A present ID occurs once in each of the 20 folders. Every candidate from a Bloom filter is verified against the source bytes. A wrong result aborts the run.
+For a summary in the terminal, run `python3 -m bloom_sweep` without `--json`.
 
-Each file gets 32, 64 or 128 bytes. The three-probe filter uses the first three positions of the original six. The nine-probe filter adds three positions from a second BLAKE2b digest with personalization `extra`. These are bit probes, not nine independent digest computations.
+**Test conditions**
 
-**100,000 files · Does a different bit layout help?**
+Each trial compares nine Bloom filters with FTS5 on the same files. The program changes the order in each trial and builds new indexes. Each trial uses the same 60 global queries. Each of 30 IDs occurs once in each folder. The other 30 IDs do not occur in the files.
 
-Bit-slicing cut search time from 1,002.0 ms to 41.9 ms for the same 60 global queries on this Apple M4. Mapping the row files alone took 981.9 ms. The bit-sliced and row filters both used 6,400,000 bytes and verified the same 2,018 candidate files per trace. SQLite FTS5 was fastest after setup.
+The test checks the source bytes of every candidate. The test stops if a result is incorrect.
+
+The filters use 32, 64 or 128 bytes per file. Three probes use the first three of the six default positions. Nine probes use all six positions and three from a second BLAKE2b value. The second calculation uses `extra` as its personalization value.
+
+</details>
+
+<details>
+<summary><strong>3. How does the order of bits change the search time?</strong></summary>
+
+On the Apple M4, the bit-sliced index decreased the time for 60 global queries from **1,002.0 ms to 41.9 ms**. A memory map for the row index alone gave 981.9 ms. FTS5 had the shortest search time after setup.
+
+All three Bloom indexes used 6,400,000 bytes for 100,000 files. They gave the same 2,018 candidates in the same order. Each column shows the median of three trials.
 
 ```text
 Layout       Build ms   Search ms    Total ms    P95 ms   Disk MiB
@@ -165,11 +285,21 @@ Bit-sliced     3539.5        41.9      3581.3      0.81       6.10
 SQLite FTS5    4697.2         9.0      4706.5      0.16      39.13
 ```
 
-Each column is a median over three shuffled trials. Compare timings within this run. The corpus and 60 query IDs match the earlier size sweep, but machine load and absolute timings vary between runs. The test verifies known answers and compares the ordered candidate IDs for every query across all three Bloom variants. Candidate collection and exact source checks are timed. Equality checks between runs happen afterward.
+**Index layout**
 
-A row filter keeps the 512 bits of one file together. The sliced layout packs the same bit position across 5,000 files into a 625-byte column. A query intersects up to six columns per folder and reads the original files for the remaining candidates. Building this index uses blocks of up to 1,024 files. Both mapped layouts open a read-only mapping during setup. Short final bytes are padded when the folder size is not divisible by eight.
+The row index keeps all 512 bits for one file together. The bit-sliced index stores one bit from each of 5,000 files in a 625-byte column. Each query selects up to six columns per folder. A file must occur in every selected column before the program reads it.
 
-**Stress case.** A separate replay of the absent ID `key8647` from the previous audit made all three Bloom layouts open 99,936 files. All returned zero matches. Median sliced search time was 1,882.2 ms versus 1,848.8 ms for rows and 0.42 ms for FTS5. Changing the bit layout cannot remove the cost of verifying those candidates. This intentionally selected worst case is outside the 60-query trace.
+The program builds the bit-sliced index in groups of up to 1,024 files. If the file count is not a multiple of eight, it fills the last byte with zero bits as necessary. Both methods that use a memory map open it for read access during setup.
+
+**A query with many false positives**
+
+A separate test used `key8647`. The earlier check found the most false positives for this ID. All three Bloom methods opened 99,936 files. No file contained the ID.
+
+The median search time was 1,882.2 ms for the bit-sliced index, 1,848.8 ms for rows and 0.42 ms for FTS5. The new layout did not decrease the number of source checks. The standard set of 60 queries excludes this test.
+
+**Run the layout test**
+
+For a small test, add `--files-per-folder 63 --trials 1` to the first `bloom_sweep` command. For that test, omit the last command.
 
 ```sh
 mkdir -p local-results
@@ -178,18 +308,32 @@ python3 -m bloom_audit local-results/layouts.json
 python3 -m bloom_sweep --layouts 64 6 --query-id 8647 --json > local-results/replay.json
 ```
 
-The timed runs are in `results/macos-arm64-layouts-100k.json` and `results/macos-arm64-layouts-8647.json`. Use `--files-per-folder 63 --trials 1` for a quick layout check without the replay. The count-only audit for the 64-byte, six-probe layout matches `results/macos-arm64-100k-audit.json`.
+The times are in `results/macos-arm64-layouts-100k.json` and `results/macos-arm64-layouts-8647.json`. The candidate counts agree with `results/macos-arm64-100k-audit.json` for 64 bytes and six probes.
 
-**Interpreting the experiments**
+**Time and result checks**
 
-- Timings come from real files. Setup includes reading the corpus to build indexes. Search includes candidate verification and result checks. File generation, the warm-up pass and cleanup are outside the timer. The total includes a small amount of loop overhead. The P95 column reports the median of three per-trial query percentiles.
-- The separate audit recreates the seeded tokens in memory and transposes the filter bits into document sets. It intersects sets for each of 5,000 present and 5,000 absent IDs. This counts possible extra reads without timing or opening files. It verifies candidate counts against every timed Bloom query in every trial.
-- FP rate is the number of incorrect candidates divided by the number of nonmatching file–query pairs. This differs from the share of incorrect final answers. `above_half` counts IDs with more than 50,000 incorrect candidates in the 100,000-file run.
-- The toy vocabulary is shared across files. A query that collides with common words can produce many candidates at once. Repeating a trace measures timing variation, not the diversity of possible query terms. Treat these results as specific to this corpus, seed and workload.
+The test uses the same files and queries as the size test. System load can change between tests. Each comparison uses times from one test.
 
-**Do different Bloom mappings per folder reduce extreme false positives?**
+Setup includes the file reads for index construction. Search includes candidate collection, source checks and result checks. Total time includes the loop overhead. The timer excludes file generation, initial reads to warm the cache and cleanup. P95 is the median of the three trial percentiles.
 
-The worst false-positive rate fell from 99.936% to 10.053% on 100,000 synthetic files. The original mapping remains the default. Splitting the mapping missed the 5% target, increased the count of queries above that threshold and made the standard trace slower.
+The program compares the order of candidate IDs across the three Bloom methods after each timed run. A separate check uses the same seed to build the file contents in memory. It constructs the set of files for each bit position and finds the files common to all selected sets.
+
+This check uses 5,000 IDs in the files and 5,000 missing IDs. It calculates candidate counts without file reads or time measurements. It checks the counts against each timed Bloom query in each trial.
+
+The FP rate counts false positives as a percentage of all file and query pairs without a match. `above_half` counts IDs with more than 50,000 false positives in 100,000 files.
+
+The files contain many of the same words. If a query uses the same bits as common words, many files can pass the filter. More trials of the same queries measure changes in time. They do not test more search terms.
+
+</details>
+
+<details>
+<summary><strong>4. What changes when each folder uses different bit positions?</strong></summary>
+
+On 100,000 files, the highest FP rate decreased from 99.936% to 10.053%. The new rate still exceeded the 5% target. More IDs exceeded the target, and the 60 queries took more time. The shared mapping remains the default.
+
+**Run the mapping test**
+
+The first command runs a small test. The last command runs the full test.
 
 ```sh
 python3 -m bloom_seeds --files-per-folder 63 --trials 1
@@ -197,7 +341,11 @@ mkdir -p local-results
 python3 -m bloom_seeds --json > local-results/seeds.json
 ```
 
-The reference run in `results/macos-arm64-seeds-100k.json` uses corpus seed 20261219. Mapping `null` is the original shared mapping. The primary comparison uses mapping 0, fixed before measurement. Both use 64 bytes per file, six probes and the same bit-sliced layout. In the split version, build and lookup prepend `indexpier/{mapping}/{folder}/` to each token before hashing. The synthetic folder ID is stable. Real deployments would need persistent IDs or an index rebuild when the mapping changes.
+**Test conditions**
+
+The file `results/macos-arm64-seeds-100k.json` contains the results for seed `20261219`. The shared mapping has the value `null`. We selected mapping `0` for the comparison before the test. Both methods use 64 bytes per file, six probes and the same bit-sliced layout.
+
+For a separate mapping in each folder, the program puts `indexpier/{mapping}/{folder}/` before each term. It uses that prefix for index construction and search. The folder IDs stay the same in this test. If the mapping changes, the index must change with it.
 
 ```text
 Metric                                Shared      Per folder (0)
@@ -211,19 +359,36 @@ Median time for 60 queries            126.19 ms           470.11 ms
 Median query P95                        4.28 ms            15.14 ms
 ```
 
-The audit checks 5,000 present and 5,000 absent IDs per mapping. Pooled FP divides false candidates by 999,900,000 nonmatching file–ID pairs. For a single ID the denominator is 99,980 files when present and 100,000 when absent. The measured false positives are extra source reads. Each timed query also checks the final IDs after source verification.
+**How to read the rates**
 
-The 60-query trace is the same as the layout experiment. Three paired trials alternate execution order and exclude setup from query timings. Two stress IDs selected by the audit were replayed separately against both indexes. On the original worst ID, `key8647`, false candidates dropped from 99,936 to 58. On the new worst ID, `key6210`, they rose from zero to 10,053. Folders 13 and 16 accounted for 4,998 and 4,989 of these, respectively. Nearly identical vocabularies still cause correlated matches within each folder.
+For each mapping, the test checks 5,000 IDs in the files and 5,000 missing IDs. The total FP rate uses 999,900,000 file and ID pairs without a match. For one ID, the denominator is 99,980 files if the ID occurs and 100,000 if it does not.
 
-As a sensitivity check, mappings 0–4 were also evaluated with each mapping's folder-zero prefix shared by all folders. Across those five matched controls, worst FP ranged from 99.920% to 99.963% shared and from 9.997% to 10.121% split. Only the original and split mapping 0 were timed. The corpus and trace are synthetic and highly repetitive. These figures do not predict latency on arbitrary documents.
+The test checks the final IDs after it reads the candidate files. Each false positive adds a file read. Three trials use the same 60 queries as the layout test. The methods alternate order between trials. Query times exclude setup.
 
-**Related work**
+**Two separate queries**
 
-COBS describes the shared bit positions used to query many signatures at once. This experiment keeps that property within each folder. RAMBO uses different functions across repeated tables for multiple-set membership. Our implementation partitions by folder and stores each file once. Neither paper supplies the measurements above.
+The program selected the ID with the highest FP rate for each mapping. It tested both IDs with both indexes.
 
-- COBS, section on bit-sliced signatures — https://arxiv.org/abs/1905.09624
-- RAMBO, independent tables — https://arxiv.org/abs/1910.02611
+- For `key8647`, the number of false positives decreased from 99,936 to 58.
+- For `key6210`, the number increased from zero to 10,053. Folders 13 and 16 gave 4,998 and 4,989 false positives respectively.
 
-**Research log · 2026-12-19**
+Files in a folder still contain many of the same words. The same query can select most files in that folder.
 
-See `research/2026-12-19.md` for the Korean lab notebook, reproduction commands and failures. Raw trial data live under `results/2026-12-19/`. Splitting 5,000-document folders into 1,000-document groups kept the worst observed false-positive rate below 3.1% across five mappings. On mapping 0, median P95 increased from 7.07 to 19.20 ms despite a lower total query time. The earlier experiments remain unchanged.
+For each mapping from 0 to 4, we also used the prefix for folder 0 in all folders. The highest FP rate was 99.920% to 99.963% with a shared prefix. It was 9.997% to 10.121% with a separate prefix for each folder. We measured time only for the original mapping and separate mapping 0.
+
+</details>
+
+**What the tests can tell you**
+
+File search and passage search answer different questions. The file test checks exact IDs. The passage test checks whether the prompt keeps an answer.
+
+The benefit of an index depends on how often you use it. A scan of files on disk can take more time than a scan of text in memory. These results do not show a general 10,000× increase in speed.
+
+**Research and data**
+
+The <a href="./research/2026-12-19.md">Korean research log</a> includes the test commands, settings and failures. The <a href="./results/2026-12-19/">trial data</a> include a test with groups of 1,000 files in each folder of 5,000 files. The highest FP rate stayed below 3.1% for all five mappings. With mapping 0, total search time decreased. Median P95 increased from 7.07 ms to 19.20 ms.
+
+The <a href="./research/references.md">reference list</a> explains the design choices. The measurements in this README come from IndexPier Bench.
+
+- COBS uses the same bit positions across file signatures. IndexPier does this within each folder. https://arxiv.org/abs/1905.09624
+- RAMBO uses different functions in repeated tables. IndexPier divides the files by folder and stores each file signature once. https://arxiv.org/abs/1910.02611

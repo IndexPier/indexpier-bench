@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="816" height="433" viewBox="0 0 816 433" role="img" aria-labelledby="title desc" xml:lang="ko" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+  <title id="title">비트 슬라이스로 key552 검색</title>
+  <desc id="desc">0번 폴더의 파일 5,000개 중 6개를 표시했습니다. 6개 비트가 모두 1인 파일은 39, 552, 4106입니다. 원문에 key552가 있는 파일은 552뿐입니다.</desc>
+  <rect x="1" y="1" width="814" height="431" rx="16" fill="#f3f7f7" stroke="#cbdcde"/>
+  <path fill="#102c38" d="M0 16Q0 0 16 0H800Q816 0 816 16V60H0Z"/>
+  <path d="M24 20h25M24 28h25M30 28v13M43 28v13M25 41h23" stroke="#66ddbc" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="62" y="39" text-anchor="start" font-size="23" font-weight="700" fill="#ffffff">비트 슬라이스 검색</text>
+  <text x="792" y="37" text-anchor="end" font-size="16" font-weight="500" fill="#bce4df" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">indexpier_bench.py</text>
+  <g id="lookup">
+    <text x="25" y="98" text-anchor="start" font-size="21" font-weight="750" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">key552</text>
+    <path d="M119 91H157m-7-6 7 6-7 6" stroke="#63808a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="174" y="98" text-anchor="start" font-size="19" font-weight="650" fill="#102c38">비트 위치 6개</text>
+    <text x="791" y="98" text-anchor="end" font-size="17" font-weight="500" fill="#3d5963">0번 폴더   ·   파일 5,000개 중 6개 표시</text>
+  </g>
+  <g id="columns">
+    <rect x="22" y="118" width="772" height="254" rx="10" fill="#fff" stroke="#cbdcde"/>
+    <rect x="119" y="127" width="46" height="235" rx="7" fill="#edf3f7"/>
+    <rect x="175" y="127" width="46" height="235" rx="7" fill="#edf3f7"/>
+    <rect x="231" y="127" width="46" height="235" rx="7" fill="#edf3f7"/>
+    <rect x="287" y="127" width="46" height="235" rx="7" fill="#edf3f7"/>
+    <rect x="343" y="127" width="46" height="235" rx="7" fill="#edf3f7"/>
+    <rect x="399" y="127" width="46" height="235" rx="7" fill="#edf3f7"/>
+    <text x="70" y="151" text-anchor="middle" font-size="16" font-weight="700" fill="#3d5963">파일 ID</text>
+    <text x="142" y="151" text-anchor="middle" font-size="16" font-weight="700" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">111</text>
+    <text x="198" y="151" text-anchor="middle" font-size="16" font-weight="700" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">155</text>
+    <text x="254" y="151" text-anchor="middle" font-size="16" font-weight="700" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">258</text>
+    <text x="310" y="151" text-anchor="middle" font-size="16" font-weight="700" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">312</text>
+    <text x="366" y="151" text-anchor="middle" font-size="16" font-weight="700" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">402</text>
+    <text x="422" y="151" text-anchor="middle" font-size="16" font-weight="700" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">465</text>
+    <text x="525" y="151" text-anchor="middle" font-size="16" font-weight="700" fill="#3d5963">비트 6개 모두 1</text>
+    <text x="702" y="151" text-anchor="middle" font-size="16" font-weight="700" fill="#3d5963">원문 확인</text>
+    <path d="M37 162H778" stroke="#cbdcde" fill="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M606 128v233" stroke="#cbdcde" fill="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="file-0">
+    <text x="70" y="189" text-anchor="middle" font-size="17" font-weight="600" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">0</text>
+    <rect x="125" y="172" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="142" y="190" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="181" y="172" width="34" height="24" rx="5" fill="#fff" stroke="#b8ccd6"/>
+    <text x="198" y="190" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">0</text>
+    <rect x="237" y="172" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="254" y="190" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="293" y="172" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="310" y="190" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="349" y="172" width="34" height="24" rx="5" fill="#fff" stroke="#b8ccd6"/>
+    <text x="366" y="190" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">0</text>
+    <rect x="405" y="172" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="422" y="190" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <text x="525" y="190" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963">아니요</text>
+    <text x="700" y="190" text-anchor="middle" font-size="17" font-weight="450" fill="#3d5963">건너뜀</text>
+  </g>
+  <g id="file-39">
+    <text x="70" y="221" text-anchor="middle" font-size="17" font-weight="600" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">39</text>
+    <rect x="125" y="204" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="142" y="222" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="181" y="204" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="198" y="222" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="237" y="204" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="254" y="222" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="293" y="204" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="310" y="222" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="349" y="204" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="366" y="222" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="405" y="204" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="422" y="222" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <text x="525" y="222" text-anchor="middle" font-size="17" font-weight="650" fill="#102c38">예</text>
+    <path d="M563 216h28m-5-5 5 5-5 5" stroke="#006655" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="624" y="203" width="152" height="26" rx="6" fill="#fff0dd"/>
+    <text x="700" y="222" text-anchor="middle" font-size="17" font-weight="700" fill="#8c4710">오탐</text>
+  </g>
+  <g id="file-64">
+    <text x="70" y="253" text-anchor="middle" font-size="17" font-weight="600" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">64</text>
+    <rect x="125" y="236" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="142" y="254" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="181" y="236" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="198" y="254" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="237" y="236" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="254" y="254" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="293" y="236" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="310" y="254" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="349" y="236" width="34" height="24" rx="5" fill="#fff" stroke="#b8ccd6"/>
+    <text x="366" y="254" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">0</text>
+    <rect x="405" y="236" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="422" y="254" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <text x="525" y="254" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963">아니요</text>
+    <text x="700" y="254" text-anchor="middle" font-size="17" font-weight="450" fill="#3d5963">건너뜀</text>
+  </g>
+  <g id="file-94">
+    <text x="70" y="285" text-anchor="middle" font-size="17" font-weight="600" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">94</text>
+    <rect x="125" y="268" width="34" height="24" rx="5" fill="#fff" stroke="#b8ccd6"/>
+    <text x="142" y="286" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">0</text>
+    <rect x="181" y="268" width="34" height="24" rx="5" fill="#fff" stroke="#b8ccd6"/>
+    <text x="198" y="286" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">0</text>
+    <rect x="237" y="268" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="254" y="286" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="293" y="268" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="310" y="286" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="349" y="268" width="34" height="24" rx="5" fill="#fff" stroke="#b8ccd6"/>
+    <text x="366" y="286" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">0</text>
+    <rect x="405" y="268" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="422" y="286" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <text x="525" y="286" text-anchor="middle" font-size="17" font-weight="500" fill="#3d5963">아니요</text>
+    <text x="700" y="286" text-anchor="middle" font-size="17" font-weight="450" fill="#3d5963">건너뜀</text>
+  </g>
+  <g id="file-552">
+    <text x="70" y="317" text-anchor="middle" font-size="17" font-weight="600" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">552</text>
+    <rect x="125" y="300" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="142" y="318" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="181" y="300" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="198" y="318" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="237" y="300" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="254" y="318" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="293" y="300" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="310" y="318" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="349" y="300" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="366" y="318" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="405" y="300" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="422" y="318" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <text x="525" y="318" text-anchor="middle" font-size="17" font-weight="650" fill="#102c38">예</text>
+    <path d="M563 312h28m-5-5 5 5-5 5" stroke="#006655" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="624" y="299" width="152" height="26" rx="6" fill="#d8f4ea"/>
+    <text x="700" y="318" text-anchor="middle" font-size="17" font-weight="700" fill="#006655">일치</text>
+  </g>
+  <g id="file-4106">
+    <text x="70" y="349" text-anchor="middle" font-size="17" font-weight="600" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">4106</text>
+    <rect x="125" y="332" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="142" y="350" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="181" y="332" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="198" y="350" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="237" y="332" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="254" y="350" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="293" y="332" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="310" y="350" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="349" y="332" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="366" y="350" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <rect x="405" y="332" width="34" height="24" rx="5" fill="#d3e5f2"/>
+    <text x="422" y="350" text-anchor="middle" font-size="17" font-weight="650" fill="#23577b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">1</text>
+    <text x="525" y="350" text-anchor="middle" font-size="17" font-weight="650" fill="#102c38">예</text>
+    <path d="M563 344h28m-5-5 5 5-5 5" stroke="#006655" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="624" y="331" width="152" height="26" rx="6" fill="#fff0dd"/>
+    <text x="700" y="350" text-anchor="middle" font-size="17" font-weight="700" fill="#8c4710">오탐</text>
+  </g>
+  <text x="408" y="410" text-anchor="middle" font-size="21" font-weight="700" fill="#006655">파일 5,000개    →    후보 3개    →    원문 일치 1개</text>
+</svg>

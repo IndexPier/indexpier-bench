@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="816" height="491" viewBox="0 0 816 491" role="img" aria-labelledby="title desc" xml:lang="en" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+  <title id="title">How the offline checks work</title>
+  <desc id="desc">The research check reads recorded measurements. The diff command compares the new summary with the stored summary. The report check compares the stored summary with the data in the HTML file.</desc>
+  <rect x="1" y="1" width="814" height="489" rx="16" fill="#f3f7f7" stroke="#cbdcde"/>
+  <path fill="#102c38" d="M0 16Q0 0 16 0H800Q816 0 816 16V60H0Z"/>
+  <path d="M24 20h25M24 28h25M30 28v13M43 28v13M25 41h23" stroke="#66ddbc" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="62" y="39" text-anchor="start" font-size="23" font-weight="700" fill="#ffffff">Measurements and report checks</text>
+  <text x="792" y="37" text-anchor="end" font-size="16" font-weight="500" fill="#bce4df" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">2026-12-19</text>
+  <g id="experiments">
+    <rect x="22" y="81" width="376" height="90" rx="10" fill="#e4eef7" stroke="#b1cbde"/>
+    <text x="210" y="108" text-anchor="middle" font-size="19" font-weight="700" fill="#23577b">Korean passage search</text>
+    <text x="210" y="134" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">impact_bench.py</text>
+    <text x="210" y="155" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">context_bench.py</text>
+    <rect x="418" y="81" width="376" height="90" rx="10" fill="#e4eef7" stroke="#b1cbde"/>
+    <text x="606" y="108" text-anchor="middle" font-size="19" font-weight="700" fill="#23577b">Exact file search</text>
+    <text x="606" y="134" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">search_bench.py</text>
+    <text x="606" y="155" text-anchor="middle" font-size="16" font-weight="550" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">group_bench.py</text>
+    <path d="M210 172v20M606 172v20" stroke="#63808a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M205 187l5 5 5-5" stroke="#63808a" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M601 187l5 5 5-5" stroke="#63808a" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="records">
+    <rect x="22" y="200" width="772" height="53" rx="9" fill="#fff" stroke="#cbdcde"/>
+    <text x="43" y="233" text-anchor="start" font-size="19" font-weight="650" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">results/2026-12-19/</text>
+    <text x="772" y="233" text-anchor="end" font-size="17" font-weight="550" fill="#3d5963">Recorded trials   ·   JSON and JSON.gz</text>
+    <path d="M184 254v26M632 254v26" stroke="#63808a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M179 275l5 5 5-5" stroke="#63808a" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M627 275l5 5 5-5" stroke="#63808a" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="comparison">
+    <rect x="22" y="287" width="324" height="95" rx="10" fill="#fff" stroke="#cbdcde"/>
+    <text x="184" y="314" text-anchor="middle" font-size="18" font-weight="650" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">research_check.py</text>
+    <text x="184" y="341" text-anchor="middle" font-size="17" font-weight="550" fill="#3d5963">New summary</text>
+    <text x="184" y="365" text-anchor="middle" font-size="16" font-weight="500" fill="#102c38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">local-results/summary.json</text>
+    <rect x="470" y="287" width="324" height="95" rx="10" fill="#d8f4ea" stroke="#98d4c2"/>
+    <text x="632" y="321" text-anchor="middle" font-size="19" font-weight="700" fill="#006655">Stored summary</text>
+    <text x="632" y="351" text-anchor="middle" font-size="18" font-weight="650" fill="#006655" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">summary.json</text>
+    <path d="M355 345h106m-7-6 7 6-7 6M362 339l-7 6 7 6" stroke="#006655" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="408" y="332" text-anchor="middle" font-size="17" font-weight="700" fill="#006655" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">diff -u</text>
+    <path d="M632 383v21" stroke="#006655" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M627 399l5 5 5-5" stroke="#006655" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="report">
+    <rect x="22" y="412" width="772" height="58" rx="10" fill="#102c38"/>
+    <text x="43" y="447" text-anchor="start" font-size="17" font-weight="650" fill="#9fe9d3" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">render_report.py --check</text>
+    <text x="772" y="447" text-anchor="end" font-size="17" font-weight="550" fill="#fff">Check the data in 2026-12-19.html</text>
+  </g>
+</svg>
