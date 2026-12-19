@@ -456,6 +456,22 @@ class LiveTests(unittest.TestCase):
         self.idx.open()
         self.assertEqual(self.idx.rank("two")[0][0], 0)
 
+    def test_edit_and_append_across_partial_block(self):
+        self.idx.build(["old"] * (BLOCK-1))
+        # Reject a delete-and-reinsert of the existing block, but allow new IDs.
+        self.idx._db.execute("""
+            CREATE TEMP TRIGGER reject_reinsert BEFORE INSERT ON blocks
+            WHEN EXISTS (SELECT 1 FROM blocks WHERE id = NEW.id)
+            BEGIN SELECT RAISE(ABORT, 'reinserted block'); END
+        """)
+        added = self.idx.apply({0: "replace", 1: None}, additions=["tail", "next"])
+        self.assertEqual(added, range(BLOCK-1, BLOCK+1))
+        self.idx.open()
+        self.assertEqual((self.idx.n, self.idx.slots), (BLOCK, BLOCK+1))
+        for query, doc in (("replace", 0), ("tail", BLOCK-1), ("next", BLOCK)):
+            self.assertEqual([i for i, _ in self.idx.rank(query)], [doc])
+        self.assertEqual([i for i, _ in self.idx.rank("old", BLOCK)], list(range(2, BLOCK-1)))
+
     def test_only_changed_blocks_are_modified(self):
         docs = ["some text"]*(BLOCK*3)
         self.idx.build(docs)

@@ -355,7 +355,11 @@ class LiveIndex:
                     pending.append((doc_id, old, new))
                     live += (old == REMOVED) - (new == REMOVED)
                 if dirty:
-                    db.execute("INSERT OR REPLACE INTO blocks VALUES(?,?)", (block, _pack(rows, self.codec)))
+                    payload = _pack(rows, self.codec)
+                    if count:
+                        db.execute("UPDATE blocks SET payload=? WHERE id=?", (payload, block))
+                    else:
+                        db.execute("INSERT INTO blocks VALUES(?,?)", (block, payload))
             # Validate all requested IDs before mutating RAM. If a native write
             # or commit fails, discard the snapshot and let SQLite roll back.
             if pending:

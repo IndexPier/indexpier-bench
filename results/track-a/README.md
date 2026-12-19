@@ -1,6 +1,6 @@
 # LiveIndex Track A · Linux x86_64 · draft
 
-Base `d6ef15242aba22bf8cb56a7ce8b2f8b79b96e9ed`. Vera reviewed the earlier revision `ff69cc7`. Independent verification of this follow-up is pending.
+Base `d6ef15242aba22bf8cb56a7ce8b2f8b79b96e9ed`. The Linux archive predates the Apple M4 edit comparison below. The updated writer still needs independent review.
 
 ## Reproduce
 
@@ -94,6 +94,43 @@ Six alternating pairs on the same database gave the same decision. Each cell rep
 | en | 64.89 (64.38–65.24) | 49.18 (49.08–49.39) | -24.2% |
 
 The materialized Korean profile measured 132.32 ms for Python feature conversion before batching. Native ingestion still dominates after batching at 270.77 ms, including hashing, character expansion and posting updates. Decompression took 18.74 ms and finalization took 6.55 ms. FiQA finalization fell from 341.87 to 92.14 ms with stable counting passes over right-hand IDs. Loading caches and sorting scratch require temporary RAM.
+
+### Apple M4 edit comparison
+
+The archived Linux comparison used `d6ef152` and the pre-update Track A code. The Korean run used seven marker swaps. Median time through commit rose from 871.46 to 954.41 µs. Median first lookup rose from 7.86 to 8.54 µs. Each median is computed separately. These samples locate most of the delay before the lookup. They do not identify the cause on Linux.
+
+The writer uses `UPDATE` for existing SQLite blocks and `INSERT` for new blocks. This avoids a delete and insert for an existing row. SQLite still commits each edit with `synchronous=FULL`. The v1 format, 32-row blocks, Zstd level 3 checksums and native scoring code are unchanged from `014ab6e`.
+
+Two complete runs on an Apple M4 gave these pooled medians for one edit through commit and first lookup. The order is main (`m`, `d6ef152`), draft (`d`, `014ab6e`) and the updated writer (`u`). The percentage and p95 comparison use the draft as the baseline.
+
+- KorQuAD measured 1.066 → 1.096 → 0.996 ms (−9.1% vs draft). The p95 fell from 1.400 to 1.349 ms.
+- SQuAD measured 0.857 → 0.854 → 0.863 ms (+1.0% vs draft). The p95 rose from 1.074 to 1.125 ms. Both repetitions showed a small slowdown.
+- FiQA measured 0.850 → 0.851 → 0.772 ms (−9.3% vs draft). The p95 fell from 1.397 to 1.242 ms.
+
+For KorQuAD and FiQA the updated writer had a lower median than the draft in all 12 sweeps. The median first marker lookup on KorQuAD took 3.25 µs on the draft and 3.21 µs after the change. Most of the gain occurred during the write. A preliminary comparison with one process at a time showed larger timing variations, so the paired test rotates the version order per document. Removing the native vocabulary reservation also reduced some edit costs in a local probe, but it slowed Korean index loading. We kept the reservation. These measurements cover this Mac and this marker workload. The Linux edit result still needs a repeat with the updated writer.
+
+The three processes take turns on **each document**. They use the same 128 distinct IDs from `live_bench.marks` and swap the two markers six times per ID. Each version takes each position once per direction. A fresh index is built per version and corpus. Each timed interval starts just before `replace()` and ends after the first top-7 marker lookup. It excludes process communication, prechecks and validation. The two runs give 1,536 timings per version and corpus, including repeated IDs. They are not independent document samples. The host used macOS 26.5.2 arm64, CPython 3.14.4, SQLite 3.53.0, Zstd 1.5.7 and snowballstemmer 3.2.1. CPU frequency, other applications and OS cache state were uncontrolled.
+
+The worker checks old and new marker visibility on every edit. After six sweeps it checks every marker after reopening. It also compares ordered IDs and scores for all 29,791 queries before and after reopening and across the three versions (top 7 for QA and top 11 for FiQA). Each JSON line records one corpus in one run. The raw file stores `[edit, first lookup]` in ns, input checksums and ranking digests. No source passages are stored.
+
+Run with the research environment active and the four data files from the reproduction steps above. To recompute the summary only, use the last command.
+
+```bash
+export PYTHONHASHSEED=20261219 PYTHONDONTWRITEBYTECODE=1
+export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+work=$(mktemp -d)
+for revision in d6ef152 014ab6e; do
+    mkdir "$work/$revision"
+    git archive "$revision" | tar -x -C "$work/$revision"
+    (cd "$work/$revision" && python -m build_native --live)
+done
+python -m build_native --live
+for run in 1 2; do
+    python -m track_a_edits local-results "$work/d6ef152" "$work/014ab6e" > "$work/run-$run.jsonl"
+done
+cat "$work/run-1.jsonl" "$work/run-2.jsonl" | python -m track_a_edits --summary
+python -m track_a_edits --summary < results/track-a/edits-m4.jsonl
+```
 
 ### H2 · Dictionary rejected, historical pilot retained
 
