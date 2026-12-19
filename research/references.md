@@ -73,3 +73,8 @@
   색인 구축 때 문서와 단어 쌍별 BM25 기여도를 미리 계산하면 질의에 포함된 단어의 점수를 더해 순위를 구할 수 있다. 이 아이디어를 참고해 문서 ID 배열과 점수 배열을 한 파일로 만들었다. 사용하는 형태소, 입력 자료, 하드웨어가 다르므로 논문의 속도 배수는 가져오지 않았다. 이 구현은 매 질의마다 문서 수만큼 64비트 점수 배열을 초기화하고 분할하므로 문서 수가 늘 때 재검증이 필요하다.
 - SQLite 소스 `fts5Bm25Function`, `fts5Bm25GetData`. https://github.com/sqlite/sqlite/blob/master/ext/fts5/fts5_aux.c
   FTS5의 단일 열 BM25 공식과 음수 IDF 하한을 참고했다. WAND 방식의 건너뛰기나 BM25S 라이브러리와의 속도 비교는 하지 않았다. 실제 동등성은 사용한 SQLite 3.53.0의 정렬 결과와 별도로 대조했다.
+
+**불확실성**
+
+- CRAN `clusteredMSM`, `cluster_boot`의 비모수 집단 재표집 설명. https://cran.r-project.org/web/packages/clusteredMSM/refman/clusteredMSM.html
+  질문이 같은 글에 묶여 있으므로 표본 한 개를 위키백과 글 한 편으로 정했다. 글을 복원추출할 때 해당 글에 속한 질문들과 두 방식의 결과를 함께 가져간다. 지연은 반복 시행 범위로 제시한다. 해당 R 패키지를 실행하지 않았고 Python 표준 라이브러리로 계산했다.

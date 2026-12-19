@@ -1,7 +1,7 @@
 """Count real tokens and retained annotated spans for alternative evidence packets."""
 
 import argparse
-from contextlib import closing
+from contextlib import ExitStack, closing
 from importlib.metadata import version
 import json
 from pathlib import Path
@@ -82,7 +82,8 @@ def summarize(row, query_ns, price):
                tokens_per_retained=total/sum(keep) if sum(keep) else None)
 
 
-def run(folder, split, seed, policies, encoding="o200k_base", price=.15, method="pairs"):
+def run(folder, split, seed, policies, encoding="o200k_base", price=.15, method="pairs",
+        precompute=False):
     import tiktoken
     enc = tiktoken.get_encoding(encoding)
     enc.encode_ordinary("토큰 수 측정")
@@ -91,9 +92,19 @@ def run(folder, split, seed, policies, encoding="o200k_base", price=.15, method=
             for p in policies}
     times, ranks, groups = [], [], []
     rng = random.Random(seed)
-    with TemporaryDirectory() as tmp, closing(Ranker(Path(tmp), method)) as engine:
+    with TemporaryDirectory() as tmp, ExitStack() as stack:
+        if precompute:
+            from impact_index import ImpactIndex
+            if method != "pairs":
+                raise ValueError("precomputed ranking requires pairs")
+            engine = ImpactIndex(Path(tmp))
+        else:
+            engine = Ranker(Path(tmp), method)
+        stack.enter_context(closing(engine))
         start = perf_counter_ns()
         engine.build(docs)
+        if precompute:
+            engine.open()
         build = perf_counter_ns()-start
         for case in cases:
             start = perf_counter_ns()
@@ -101,7 +112,7 @@ def run(folder, split, seed, policies, encoding="o200k_base", price=.15, method=
             times.append(perf_counter_ns()-start)
             ranks.append(rank_of(hits, case.target))
             groups.append(case.article)
-            order = list(policies)
+            order = list(rows)
             rng.shuffle(order)
             for policy in order:
                 row = rows[policy]
@@ -118,22 +129,24 @@ def run(folder, split, seed, policies, encoding="o200k_base", price=.15, method=
     if "full5" in rows and rows["full5"]["retained"] != [int(r != 0) for r in ranks]:
         raise RuntimeError("full context should retain all retrieved annotations")
     return dict(split=split, method=method, seed=seed, files=len(docs), questions=len(cases),
-                encoding=encoding, tiktoken=version("tiktoken"), usd_per_million=price,
+                encoding=enc.name, tiktoken=version("tiktoken"), usd_per_million=price,
+                ranker="fp64" if precompute else "fts5",
                 index_bytes=engine.index_bytes, build_ns=build, query_ns=times, rank=ranks,
                 article=groups, runs=list(rows.values()))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("split", choices=("train", "dev"))
+    parser.add_argument("split", choices=("train", "dev", "reserved"))
     parser.add_argument("folder", type=Path)
     parser.add_argument("--seed", type=int, default=20261219)
     parser.add_argument("--policies", nargs="+", choices=POLICIES, default=POLICIES)
     parser.add_argument("--encoding", choices=("o200k_base", "cl100k_base"), default="o200k_base")
     parser.add_argument("--price", type=float, default=.15, help="USD per million input tokens")
     parser.add_argument("--method", choices=("pairs", "words", "mixed"), default="pairs")
+    parser.add_argument("--precompute", action="store_true")
     args = parser.parse_args()
     if args.price < 0 or len(args.policies) != len(set(args.policies)):
         parser.error("use a nonnegative price and distinct policies")
     print(json.dumps(run(args.folder, args.split, args.seed, args.policies, args.encoding,
-                         args.price, args.method), separators=(",", ":")))
+                         args.price, args.method, args.precompute), separators=(",", ":")))

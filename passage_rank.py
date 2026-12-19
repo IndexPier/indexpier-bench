@@ -26,6 +26,14 @@ class Example(NamedTuple):
 
 
 def examples(folder, split, seed, sample=1200):
+    if split == "reserved":
+        # Hold out entire articles, not just individual questions from the same source.
+        _, train = examples(folder, "train", seed, sample=None)
+        chosen = random.Random(seed).sample(train, sample)
+        articles = {case.article for case in chosen}
+        docs, dev = examples(folder, "dev", seed)
+        seen = {case.question for case in chosen + dev}
+        return docs, [q for q in train if q.article not in articles and q.question not in seen]
     docs, cases = [], []
     splits = ["train", "dev"] if split == "dev" else ["train"]
     for name in splits:
@@ -47,7 +55,7 @@ def examples(folder, split, seed, sample=1200):
                     if not spans:
                         raise ValueError("no valid annotated answer span")
                     cases.append(Example(qa["question"], idx, tuple(sorted(spans)), article_no))
-    if split == "train":
+    if split == "train" and sample is not None:
         cases = random.Random(seed).sample(cases, sample)
     return docs, cases
 
