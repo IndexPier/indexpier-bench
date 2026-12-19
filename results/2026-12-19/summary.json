@@ -1,0 +1,302 @@
+{
+  "exact_two_pass_checks": 64800,
+  "rss_delta_mib": {
+    "fts5": 6.828125,
+    "fp64": 52.640625,
+    "fp32": 44.953125
+  },
+  "dev": {
+    "questions": 5774,
+    "files": 10645,
+    "articles": 140,
+    "trials": 3,
+    "engines": {
+      "fts5": {
+        "index_bytes": 8982528,
+        "policy": "gate70",
+        "mean_tokens": 813.3524419812954,
+        "hits": 5486,
+        "p95_ms": [
+          6.851917,
+          6.722624,
+          6.778083
+        ],
+        "p50_ms": 2.961542,
+        "p95_counted_ms": 6.860042,
+        "build_open_ms": 1101.321875
+      },
+      "fp64": {
+        "index_bytes": 21255000,
+        "policy": "gate70",
+        "mean_tokens": 813.3524419812954,
+        "hits": 5486,
+        "p95_ms": [
+          0.210583,
+          0.20825,
+          0.215333
+        ],
+        "p50_ms": 0.126166,
+        "p95_counted_ms": 0.430792,
+        "build_open_ms": 1260.537417
+      },
+      "fp32": {
+        "index_bytes": 13292056,
+        "policy": "gate70",
+        "mean_tokens": 813.3524419812954,
+        "hits": 5486,
+        "p95_ms": [
+          0.210708,
+          0.211125,
+          0.218917
+        ],
+        "p50_ms": 0.128374,
+        "p95_counted_ms": 0.432125,
+        "build_open_ms": 1249.524459
+      },
+      "fts5-full": {
+        "index_bytes": 8982528,
+        "policy": "full5",
+        "mean_tokens": 1837.9419812954625,
+        "hits": 5535,
+        "p95_ms": [
+          6.851625,
+          6.723958,
+          6.780166
+        ],
+        "p50_ms": 2.961958,
+        "p95_counted_ms": 7.059917,
+        "build_open_ms": 1101.321875
+      }
+    },
+    "paired_p95_ratio": [
+      32.53645830860041,
+      32.28791356542617,
+      31.486887750600232
+    ],
+    "amortization_queries": [
+      55,
+      44,
+      53
+    ],
+    "bootstrap_seed": 20261219,
+    "bootstrap_resamples": 10000,
+    "choices": {
+      "full5": {
+        "tokens": 10612277,
+        "hits": 5535,
+        "p95_tokens": 2715
+      },
+      "gate40": {
+        "tokens": 8646410,
+        "hits": 5535,
+        "p95_tokens": 2674
+      },
+      "gate50": {
+        "tokens": 7127028,
+        "hits": 5531,
+        "p95_tokens": 2513
+      },
+      "gate60": {
+        "tokens": 5808076,
+        "hits": 5518,
+        "p95_tokens": 2302
+      },
+      "gate70": {
+        "tokens": 4696297,
+        "hits": 5486,
+        "p95_tokens": 2067
+      },
+      "gate80": {
+        "tokens": 3742944,
+        "hits": 5387,
+        "p95_tokens": 1781
+      }
+    },
+    "intervals": {
+      "gate50": {
+        "articles_affected": 2,
+        "max_losses_in_one_article": 3,
+        "loss_pp": [
+          0.0,
+          0.20496470052379867
+        ],
+        "tokens_saved_percent": [
+          29.44612813160138,
+          36.549383515828715
+        ]
+      },
+      "gate60": {
+        "articles_affected": 12,
+        "max_losses_in_one_article": 4,
+        "loss_pp": [
+          0.129680661371373,
+          0.5150214592274678
+        ],
+        "tokens_saved_percent": [
+          41.47317976899928,
+          49.19074537144659
+        ]
+      },
+      "gate70": {
+        "articles_affected": 30,
+        "max_losses_in_one_article": 5,
+        "loss_pp": [
+          0.5536757920639803,
+          1.2075785967103894
+        ],
+        "tokens_saved_percent": [
+          52.13849251029975,
+          59.44133060427301
+        ]
+      },
+      "gate80": {
+        "articles_affected": 62,
+        "max_losses_in_one_article": 9,
+        "loss_pp": [
+          2.0487986589681504,
+          3.13710302091402
+        ],
+        "tokens_saved_percent": [
+          61.84267667356242,
+          67.69707608205026
+        ]
+      }
+    }
+  },
+  "reserved": {
+    "questions": 18573,
+    "files": 10645,
+    "articles": 770,
+    "trials": 3,
+    "engines": {
+      "fts5": {
+        "index_bytes": 8982528,
+        "policy": "gate60",
+        "mean_tokens": 847.1571636246164,
+        "hits": 17654,
+        "p95_ms": [
+          13.064749,
+          13.02275,
+          13.146333
+        ],
+        "p50_ms": 5.802791,
+        "p95_counted_ms": 13.271417,
+        "build_open_ms": 2149.474833
+      },
+      "fp64": {
+        "index_bytes": 21255000,
+        "policy": "gate60",
+        "mean_tokens": 847.1571636246164,
+        "hits": 17654,
+        "p95_ms": [
+          0.443708,
+          0.431959,
+          0.458791
+        ],
+        "p50_ms": 0.257458,
+        "p95_counted_ms": 0.838875,
+        "build_open_ms": 2463.110957
+      },
+      "fp32": {
+        "index_bytes": 13292056,
+        "policy": "gate60",
+        "mean_tokens": 847.1571636246164,
+        "hits": 17654,
+        "p95_ms": [
+          0.449375,
+          0.436083,
+          0.459208
+        ],
+        "p50_ms": 0.260251,
+        "p95_counted_ms": 0.840042,
+        "build_open_ms": 2487.634125
+      },
+      "fts5-full": {
+        "index_bytes": 8982528,
+        "policy": "full5",
+        "mean_tokens": 1726.5324934044042,
+        "hits": 17714,
+        "p95_ms": [
+          13.068917,
+          13.021083,
+          13.151375
+        ],
+        "p50_ms": 5.805124,
+        "p95_counted_ms": 13.605083,
+        "build_open_ms": 2149.474833
+      }
+    },
+    "paired_p95_ratio": [
+      29.45386830978932,
+      30.144256746589374,
+      28.66528550036945
+    ],
+    "amortization_queries": [
+      53,
+      57,
+      50
+    ],
+    "bootstrap_seed": 20261219,
+    "bootstrap_resamples": 10000,
+    "choices": {
+      "full5": {
+        "tokens": 32066888,
+        "hits": 17714,
+        "p95_tokens": 2320
+      },
+      "gate40": {
+        "tokens": 24457272,
+        "hits": 17708,
+        "p95_tokens": 2198
+      },
+      "gate60": {
+        "tokens": 15734250,
+        "hits": 17654,
+        "p95_tokens": 1941
+      },
+      "gate70": {
+        "tokens": 12763917,
+        "hits": 17564,
+        "p95_tokens": 1794
+      }
+    },
+    "intervals": {
+      "gate40": {
+        "articles_affected": 4,
+        "max_losses_in_one_article": 3,
+        "loss_pp": [
+          0.005185646131507986,
+          0.07623611413635374
+        ],
+        "tokens_saved_percent": [
+          22.507063112505556,
+          24.957588645547744
+        ]
+      },
+      "gate60": {
+        "articles_affected": 36,
+        "max_losses_in_one_article": 4,
+        "loss_pp": [
+          0.21382751247327156,
+          0.4475738223896076
+        ],
+        "tokens_saved_percent": [
+          49.40746852007296,
+          52.34967654556208
+        ]
+      },
+      "gate70": {
+        "articles_affected": 96,
+        "max_losses_in_one_article": 6,
+        "loss_pp": [
+          0.6307997080596393,
+          0.9982193924351157
+        ],
+        "tokens_saved_percent": [
+          58.805750691402594,
+          61.40856054297603
+        ]
+      }
+    }
+  }
+}

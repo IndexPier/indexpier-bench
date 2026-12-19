@@ -1,10 +1,54 @@
 **IndexPier Bench**
 
-When does building a file index pay off? This benchmark measures seven ways to search the same 2,000 synthetic documents. A second experiment compares nine Bloom filter configurations with SQLite FTS5 across 100,000 files.
+How much does it cost to find and send the right evidence to an AI model? IndexPier measures retrieval latency, prompt tokens, retained answer spans and index size. The experiments cover exact file search and ranked Korean passage retrieval. The two tasks use different success criteria.
 
-**Run it locally**
+**Start with the Korean report**
 
-Use Python 3.10+ with SQLite FTS5. The benchmark requires no third-party packages. It creates a temporary corpus, checks every result against known file IDs and removes its own temporary files on exit. It never scans your documents.
+Open `research/2026-12-19.html` locally. It is a self-contained calculator. Change the monthly question volume or the price per million input tokens to estimate input spend. No API key, internet connection or document access is needed to view the results.
+
+- On 18,573 questions from 770 source articles excluded from threshold selection, limiting evidence to the top five passages scoring at least 60% of the best BM25 score reduced mean input from 1,726.53 to 847.16 tokens. Annotated answer-span coverage went from 95.38% to 95.05%. The retriever already missed 859 source passages and the filter dropped 60 more.
+- With those same questions, the median of three P95 retrieval-and-assembly measurements was 13.069 ms for SQLite FTS5 with five full passages and 0.444 ms for precomputed 64-bit scores with filtering. Including local token counting gave 13.605 and 0.839 ms. The two rankers returned identical top-five orderings in these trials. Filtering alone did not produce the speedup.
+- The score index used 21.26 MB on disk, versus 8.98 MB for FTS5. In a separate 300-question probe, median process RSS growth from opening and using the ranker was 52.6 MiB versus 6.8 MiB. Higher startup cost was recovered after an estimated 50–57 queries at the measured mix. The workload assumes a static corpus with passages in memory.
+- The comparison uses the same 10,645 candidate passages for each question. A separate 5,774-question development evaluation used a 70% cutoff selected earlier. We kept that result, including its failures. The notebook explains how the two evaluation sets relate.
+- The cost calculation uses an illustrative uncached input rate of USD 0.15 per million tokens. No model was called. Answer correctness, output tokens and generation latency are unmeasured.
+- A literal-token scan is a separate benchmark. The largest observed file-scan speedup depends heavily on index reuse and the choice of a file or RAM baseline. These measurements do not establish a general 10,000× speedup.
+
+**Verify existing measurements offline**
+
+The reporting scripts use the standard library. Run from the repository root with Python 3.14 to match the recorded environment.
+
+```sh
+mkdir -p local-results
+python3 -m research_check > local-results/summary.json
+diff -u results/2026-12-19/summary.json local-results/summary.json
+python3 -m render_report --check
+python3 -m unittest -q
+```
+
+The check recalculates the paired results and uncertainty intervals from recorded per-question arrays. It cannot independently recover the text or verify fresh machine timings. `research/2026-12-19.md` gives the commands to repeat the measurements, including dataset download, input checksums, the order of configuration selection and the limitations. `research/references.md` lists papers and the source of each modeling choice.
+
+**Repeat the Korean experiments**
+
+Use an isolated Python 3.14 environment with SQLite FTS5. NumPy enables precomputed scoring and tiktoken enables prompt counts. The first tokenizer run downloads the encoding dictionary. `requirements-research.txt` pins the versions used. The source JSON and any generated passages stay outside version control.
+
+```sh
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements-research.txt
+mkdir -p local-results
+for split in train dev; do
+  file="KorQuAD_v1.0_${split}.json"
+  curl -fsSL --retry 2 "https://korquad.github.io/dataset/$file" -o "local-results/$file"
+done
+export TIKTOKEN_CACHE_DIR="$PWD/local-results/tiktoken"
+.venv/bin/python -m impact_bench reserved local-results --policy gate60 > local-results/paired.json
+.venv/bin/python -m unittest -q
+```
+
+The KorQuAD 1.0 input files are published by LG CNS at https://korquad.github.io/category/1.0_KOR.html under CC BY-ND 2.0 KR. Only numerical measurements and experiment code are included here. We used paragraph retrieval as our own task. This is not a submission to the official reading comprehension leaderboard.
+
+**Run the original synthetic benchmark**
+
+Use Python 3.10+ with SQLite FTS5. The synthetic benchmark requires no third-party packages. It creates a temporary corpus, checks every result against known file IDs and removes its own temporary files on exit. It never scans your documents.
 
 ```sh
 python3 -m indexpier_bench --trials 1 --global-percent 0

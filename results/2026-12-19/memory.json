@@ -1,0 +1,85 @@
+{
+  "os": "Darwin",
+  "arch": "arm64",
+  "python": "3.14.4",
+  "trials": 3,
+  "files": 10645,
+  "questions": 300,
+  "runs": [
+    {
+      "config": "fts5",
+      "index_bytes": 8982528,
+      "samples": [
+        {
+          "before_kib": 26496,
+          "opened_kib": 29792,
+          "after_kib": 33648,
+          "delta_kib": 7152
+        },
+        {
+          "before_kib": 26624,
+          "opened_kib": 29920,
+          "after_kib": 33616,
+          "delta_kib": 6992
+        },
+        {
+          "before_kib": 26560,
+          "opened_kib": 29856,
+          "after_kib": 33552,
+          "delta_kib": 6992
+        }
+      ],
+      "median_delta_kib": 6992
+    },
+    {
+      "config": "fp64",
+      "index_bytes": 21255000,
+      "samples": [
+        {
+          "before_kib": 26464,
+          "opened_kib": 69520,
+          "after_kib": 80544,
+          "delta_kib": 54080
+        },
+        {
+          "before_kib": 26640,
+          "opened_kib": 69696,
+          "after_kib": 80544,
+          "delta_kib": 53904
+        },
+        {
+          "before_kib": 26464,
+          "opened_kib": 69520,
+          "after_kib": 80192,
+          "delta_kib": 53728
+        }
+      ],
+      "median_delta_kib": 53904
+    },
+    {
+      "config": "fp32",
+      "index_bytes": 13292056,
+      "samples": [
+        {
+          "before_kib": 26592,
+          "opened_kib": 62656,
+          "after_kib": 72624,
+          "delta_kib": 46032
+        },
+        {
+          "before_kib": 26528,
+          "opened_kib": 62592,
+          "after_kib": 72544,
+          "delta_kib": 46016
+        },
+        {
+          "before_kib": 26592,
+          "opened_kib": 62560,
+          "after_kib": 72784,
+          "delta_kib": 46192
+        }
+      ],
+      "median_delta_kib": 46032
+    }
+  ]
+}
