@@ -49,3 +49,27 @@
 - Burton H. Bloom, Space/Time Trade-offs in Hash Coding with Allowable Errors, Communications of the ACM 1970. https://pages.cs.wisc.edu/~markhill/restricted/cacm70_bloom.pdf
 - Andrei Broder, Michael Mitzenmacher, Network Applications of Bloom Filters: A Survey, 2절. https://graphics.stanford.edu/courses/cs321/Private/Readings/bloomfilters.pdf
   원소 n개에 m비트, 해시 k개를 쓰면 독립적이고 균등한 해시라는 근사에서 오탐률은 (1 − exp(−kn/m))ᵏ이며 이를 줄이는 실수 k는 (m/n) ln 2다. 이 근사로 문서 길이 구간마다 탐색할 정수 k를 정한다. 실제 한국어의 반복과 조건부 질의 분포 때문에 예측과 관측을 따로 기록한다.
+
+**한국어 질문과 근거 추출**
+
+- Won June Seo 외, Performance Comparison of Passage Retrieval Models according to Korean Language Tokenization Methods, ICACI 2023. https://doi.org/10.1109/ICACI58115.2023.10146145 공개 초록 https://pure.konkuk.ac.kr/en/publications/performance-comparison-of-passage-retrieval-models-according-to-k/
+  KorQuAD에서 한국어 분절 방법에 따라 문단 검색 성능이 달라진다는 관찰을 확인했다. 여기서는 형태소 분석기를 쓰지 않고 단어와 겹치는 한글 두 글자를 비교했다. 논문의 최고 성능을 기준선으로 쓰지 않았다.
+- SQLite FTS5 BM25 함수와 fts5vocab. https://www.sqlite.org/fts5.html#the_bm25_function 및 https://www.sqlite.org/fts5.html#the_fts5vocab_virtual_table_module
+  FTS5는 좋은 결과에 더 작은 수를 반환한다. 순위는 오름차순으로 정하고, 1위에 대한 점수 비율을 계산할 때는 부호를 반전한다. 빈도 제거에는 질의와 정답 통계 대신 색인의 문서 빈도를 썼다.
+- Fangyuan Xu, Weijia Shi, Eunsol Choi, RECOMP: Improving Retrieval-Augmented LMs with Compression and Selective Augmentation, 2023. https://arxiv.org/abs/2310.04408
+- Huiqiang Jiang 외, LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression, ACL 2024. https://aclanthology.org/2024.acl-long.91/
+  검색 문맥을 줄이면서 근거를 유지하는 평가 방향을 참고했다. 이번 구현은 BM25 점수의 비율과 단순 문장 겹침을 사용한다. 학습한 압축기나 생성 모델을 호출하지 않는다. 정답 위치가 남아 있다는 사실만으로 생성 답변의 정확성은 판단할 수 없다.
+
+**입력량과 단가**
+
+- OpenAI tiktoken 소스와 토큰 계산 예제. https://github.com/openai/tiktoken 및 https://developers.openai.com/cookbook/examples/how_to_count_tokens_with_tiktoken
+  `tiktoken==0.14.0`에서 `encode_ordinary`로 실제 요청 텍스트 전체를 세었다. 한글 글자 수나 글자당 비율로 추정하지 않았다. 처음 실행하면 토큰 사전을 내려받으며 질의 본문은 네트워크로 보내지 않는다.
+- OpenAI GPT-4o mini 모델 페이지의 표준 입력 가격. https://developers.openai.com/api/docs/models/gpt-4o-mini
+  조회 시 표시된 캐시 미적용 입력 100만 토큰당 USD 0.15를 계산 예시로 고정했다. 실제 모델 사용 내역이나 청구 금액이 아니다. 가격은 변동될 수 있다. 요청 본문 이외의 메시지 포장, 캐시, 배치 할인, 출력, 서버 운영, 전력 및 네트워크 비용은 산식에서 제외했다.
+
+**점수를 미리 계산하는 역색인 · 실험 J**
+
+- Xing Han Lù, BM25S: Orders of magnitude faster lexical search via eager sparse scoring, 2024. https://arxiv.org/abs/2407.03618 원문 https://arxiv.org/pdf/2407.03618
+  색인 구축 때 문서와 단어 쌍별 BM25 기여도를 미리 계산하면 질의에 포함된 단어의 점수를 더해 순위를 구할 수 있다. 이 아이디어를 참고해 문서 ID 배열과 점수 배열을 한 파일로 만들었다. 사용하는 형태소, 입력 자료, 하드웨어가 다르므로 논문의 속도 배수는 가져오지 않았다. 이 구현은 매 질의마다 문서 수만큼 64비트 점수 배열을 초기화하고 분할하므로 문서 수가 늘 때 재검증이 필요하다.
+- SQLite 소스 `fts5Bm25Function`, `fts5Bm25GetData`. https://github.com/sqlite/sqlite/blob/master/ext/fts5/fts5_aux.c
+  FTS5의 단일 열 BM25 공식과 음수 IDF 하한을 참고했다. WAND 방식의 건너뛰기나 BM25S 라이브러리와의 속도 비교는 하지 않았다. 실제 동등성은 사용한 SQLite 3.53.0의 정렬 결과와 별도로 대조했다.
