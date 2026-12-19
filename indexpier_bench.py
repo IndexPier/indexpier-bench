@@ -97,10 +97,11 @@ def folder_prefix(seed, folder):
     return b"" if seed is None else f"indexpier/{seed}/{folder}/".encode("ascii")
 
 
-def sliced_data(docs, width, probes, prefix=b""):
-    """Pack one column per Bloom bit. Bit j within a column denotes file j."""
+def sliced_data(docs, width, probes, prefix=b"", *, dedicated=None):
+    """Pack Bloom columns followed by optional exact, zero-based term columns."""
     stride = (len(docs) + 7) // 8
-    data = bytearray(stride * width * 8)
+    column_count = width * 8 + (len(dedicated) if dedicated else 0)
+    data = bytearray(stride * column_count)
     # Bound the transient token-to-file map. Blocks start on byte boundaries.
     mask_for = lru_cache(maxsize=2048)(bloom_mask)
     for start in range(0, len(docs), 1024):
@@ -113,9 +114,12 @@ def sliced_data(docs, width, probes, prefix=b""):
                 if token not in postings:
                     postings[token] = bytearray(size)
                 postings[token][byte] |= 1 << bit
-        columns = [0] * (width * 8)
+        columns = [0] * column_count
         for token, ids in postings.items():
             files = int.from_bytes(ids, "little")
+            if dedicated and token in dedicated:
+                columns[width * 8 + dedicated[token]] = files
+                continue
             for position in set_bits(mask_for(prefix + token, width, probes)):
                 columns[position] |= files
         for position, files in enumerate(columns):
