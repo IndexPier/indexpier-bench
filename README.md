@@ -176,3 +176,7 @@ COBS describes the shared bit positions used to query many signatures at once. T
 
 - COBS, section on bit-sliced signatures — https://arxiv.org/abs/1905.09624
 - RAMBO, independent tables — https://arxiv.org/abs/1910.02611
+
+**Research log · 2026-12-19**
+
+See `research/2026-12-19.md` for the Korean lab notebook, reproduction commands and failures. Raw trial data live under `results/2026-12-19/`. Splitting 5,000-document folders into 1,000-document groups kept the worst observed false-positive rate below 3.1% across five mappings. On mapping 0, median P95 increased from 7.07 to 19.20 ms despite a lower total query time. The earlier experiments remain unchanged.
