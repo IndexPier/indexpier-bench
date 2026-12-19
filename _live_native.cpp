@@ -332,6 +332,8 @@ struct Index {
         return value;
     }
 
+    // v1 uses only ASCII space as the run separator. As in _features(),
+    // skip empty fields and keep other whitespace inside the current run.
     void load_row(std::string_view row) {
         const Id doc = static_cast<Id>(lengths.size());
         if (row.size() == 1 && row[0] == '\0') {

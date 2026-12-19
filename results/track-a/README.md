@@ -1,10 +1,10 @@
 # LiveIndex Track A · Linux x86_64 · draft
 
-Base `d6ef15242aba22bf8cb56a7ce8b2f8b79b96e9ed`. Verification by Vera, including ASan and UBSan, is pending. No release or merge.
+Base `d6ef15242aba22bf8cb56a7ce8b2f8b79b96e9ed`. Vera reviewed the earlier revision `ff69cc7`. Independent verification of this follow-up is pending.
 
 ## Reproduce
 
-Run from the repository root with Linux CPUs 2, 3, 4 and 5 available. Use CPython 3.14 with development headers, GCC/G++, Git, tar and a new output directory. The four input digests are enforced by `qa_data.py` and `live_bench.py`.
+Run from the repository root with Linux CPU 2 available and ripgrep on PATH for the full test suite. Use CPython 3.14 with development headers, GCC/G++, Git, tar and a new output directory. The four input digests are enforced by `qa_data.py` and `live_bench.py`.
 
 ```bash
 python3.14 -m venv .venv
@@ -19,7 +19,7 @@ mkdir -p local-results
   curl -fsSLO https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/fiqa.zip
 )
 bash track_a.sh local-results local-results/reproduction-1
-python -m live_check
+python -m live_check --html research/live-index.html
 python -m render_report --check
 ```
 
@@ -29,45 +29,105 @@ On this host `ensurepip` and system headers were absent. We used `python3.14 -m 
 source .venv/bin/activate
 export CPATH="$PWD/local-results/toolchain/usr/include/python3.14:$PWD/local-results/toolchain/usr/include"
 python -m build_native --files --live
-python -m unittest
+python -m unittest -v
+```
+
+To check the committed CSV without rebuilding the indexes, use a fresh directory for output.
+
+```bash
+src=results/track-a
+dest=$(mktemp -d)
+cp "$src"/{check,compat,compact,paired}-*.json "$dest/"
+python -m track_a_summary "$src" "$dest"
+cmp "$src/summary.csv" "$dest/summary.csv"
 ```
 
 ## Measurement boundaries
 
-- Intel i5-9400F, Linux 7.0.0-42-generic x86_64, Python 3.14.4, GCC 15.2, SQLite 3.46.1, NumPy 2.5.5, Zstd 1.5.7. Seed and Python hash seed 20261219. BLAS, MKL and OpenMP thread counts fixed at one. No OS cache flush. Parallel dataset jobs on separate pinned cores (ko 2, FiQA 3, en 4). CPU frequency and unrelated host load were uncontrolled.
+- Intel i5-9400F, Linux 7.0.0-42-generic x86_64, Python 3.14.4, GCC 15.2, SQLite 3.46.1, NumPy 2.5.5, Zstd 1.5.7. Seed and Python hash seed 20261219. BLAS, MKL and OpenMP thread counts fixed at one. No OS cache flush. All benchmark processes inherited a CPU 2 affinity mask. Each phase ran one corpus at a time (ko, FiQA, en for the full series). CPU frequency and unrelated host load were uncontrolled.
 - `before-*` and `after-*` contain the raw output of unchanged `live_bench` plus host metadata. Three rotating builds per mode, static FP32 native and live Zstd3 only, one first pass followed by four alternating warm passes. Seven committed marker edits including lookup. Live build includes analysis, postings and persistence. Open uses a separate process after imports, excludes query time and includes block reconstruction. RSS is absolute process memory after searching. No token counting. `summary.csv` gives medians for build, warm and total edit, single samples for fresh-process metrics.
-- `paired-*` is supplemental. Six alternating pairs of fresh-process probes read the **same** v1 file created on main. `profile-before/after` times three materialized loads of the same file. Materialization changes memory pressure and lifetimes. Native ingestion includes hashing and posting updates. Finish includes word-pair sorting and deduplication. Intermediate `profile-first` and `profile-radix` are development observations only. The first FiQA profile shared a core with the pilot. Do not use it for speed claims.
-- `pilot-*` uses a temporary SQLite schema, FULL commits and level 3 checksums, one build per cell, including full analysis, training and native change calls. It checks every frame and times seven single-marker **appends to existing texts** with lookup, distinct from marker swaps in live_bench. Training samples up to 8,192 rows with a fixed seed. Skip training below 256 rows or twice the requested dictionary bytes. Every 64-document fallback used zero dictionary bytes. Pilot timings are exploratory and some overlap development work. `prefix-*` gives an optimistic storage bound with ASCII word prefixes omitted and non-ASCII words escaped. It counts dictionary and frames only. All rows round-trip.
-- `compact-*` compares identical copies of a committed deletion state on the branch. Removal count is floor(N × fraction). No compaction exists on main. Each mode reopens before rotating six warm passes. Fresh-process RSS excludes peak compaction memory. Time includes rewriting, native rebuild, capacity trimming, commit and VACUUM. Synthetic data uses 10,000 documents of 48 tokens and 1,000 three-token queries. The test uses the same seed at both deletion levels.
+- `paired-*` is supplemental. Six alternating pairs of fresh-process probes read the **same** v1 file created on main. `profile-before/after` times three materialized loads of the same file. Materialization changes memory pressure and lifetimes. Native ingestion includes hashing and posting updates. Finish includes word-pair sorting and deduplication. Previously recorded `profile-first` and `profile-radix` are development observations only. The first FiQA profile shared a core with the pilot. Do not use it for speed claims.
+- The rejected H2 pilot and prefix files are unchanged from `ff69cc7` and are excluded from the sequential comparison. Set `RUN_H2=1` to repeat them. Each `pilot-*` run uses a temporary SQLite schema, FULL commits and level 3 checksums, one build per cell, including full analysis, training and native change calls. It checks every frame and times seven single-marker **appends to existing texts** with lookup, distinct from marker swaps in live_bench. Training samples up to 8,192 rows with a fixed seed. Skip training below 256 rows or twice the requested dictionary bytes. Every 64-document fallback used zero dictionary bytes. Pilot timings are exploratory and some overlap development work. `prefix-*` gives an optimistic storage bound with ASCII word prefixes omitted and non-ASCII words escaped. It counts dictionary and frames only. All rows round-trip.
+- `compact-*` compares identical copies of a committed deletion state on the branch. Removal count is floor(N × fraction). No compaction exists on main. Stable mode uses the default `trim_tail=False`. Each mode reopens before rotating six warm passes. Fresh-process RSS excludes peak compaction memory. Time includes rewriting, native rebuild, capacity trimming, commit and VACUUM. Synthetic data uses 10,000 documents of 48 tokens and 1,000 three-token queries. The test uses the same seed at both deletion levels.
 - `check-*` compares all ordered IDs and scores with both native and NumPy FP32 scoring, including old files, marker swaps, length changes, reopen and delete/append. The oracles read the same static contributions. Compaction compares both snapshots to the static native oracle with the appropriate ID mapping, and cross-checks that oracle against NumPy. Any mismatch aborts the run.
+- `compat-v1.json` records six cross-version trials. The branch compacted a database with a fully deleted interior block and a deleted tail. The archived main code opened it, returned the same ranking, replaced a document and appended one. The branch reopened it and verified both changes. Both zlib and Zstd passed for stable, trimmed and dense IDs. The next IDs were 97, 96 and 64, respectively.
 
 ## API and recovery
 
-`compact()` returns None. It preserves surviving IDs and may reuse deleted tail IDs on the next append. A full discarded block uses a SQLite integer zero sentinel. Missing rows and truncated BLOBs still fail. The new reader accepts original v1 files. An old binary cannot read a compacted file containing the sentinel. Dense `compact(preserve_ids=False)` returns `keep_ids[new_id] == old_id`. Reorder external texts with `[texts[i] for i in keep_ids]`. Close or reopen stale writers. The rewrite uses scratch storage and holds a write transaction through validation. A pre-commit interruption closes the handle and rolls back. SQLite requires VACUUM after commit. If it raises a database error, a warning reports incomplete page reclamation and the mapping is returned. An external interruption after commit can still prevent the caller receiving the mapping. Coordinate external state and back up the ID order before dense compaction.
+- `compact()` returns `None` and keeps all slots. Fully deleted blocks remain compressed v1 BLOBs, including partial final blocks. Missing blocks or integer payloads are invalid. Rebuild any experimental file containing the integer sentinel from draft `ff69cc7` using the original texts and ID order. The wire format remains `indexpier-runs-1-32`. Both Python and C++ split runs on ASCII spaces only.
+- `compact(trim_tail=True)` keeps surviving IDs and truncates deleted tail slots. Call `del texts[index.slots:]` immediately afterwards. Future appends can reuse the trimmed IDs.
+- `compact(preserve_ids=False)` ignores `trim_tail` and returns a list mapping each new ID to its previous ID. Persist the mapping before reclaiming pages if you keep source texts separately.
 
-## Decisions
+```python
+keep = index.compact(preserve_ids=False, vacuum=False)
+# Save keep and the reordered texts durably before reclaiming pages.
+texts = [texts[i] for i in keep]
+index.vacuum()
+```
 
-Times are milliseconds. MB denotes 1,000,000 bytes. Each cell goes from main to the branch.
+Use an open handle on its owning thread, outside a transaction. All three options require booleans. Stale writers roll back and retain a readable snapshot. Call `open()` to refresh it. If reconstruction fails after replacing the in-memory index, the handle closes and SQLite rolls back the uncommitted rewrite.
+
+SQLite runs VACUUM after commit. A SQLite error in automatic VACUUM emits a warning. A separate `vacuum()` propagates errors and leaves IDs unchanged. Deferring VACUUM removes the wait for page reclamation before receiving the mapping. A crash between commit and saving the mapping still needs an external recovery plan. Back up the original ID order before dense compaction.
+
+## Results
+
+Times are in milliseconds. MB denotes 1,000,000 bytes. All 29,791 queries across ko, FiQA and en matched the native and NumPy FP32 references in each of seven states. Both compaction workloads matched before and after reopening in all modes. The baseline suite passed 68 tests and the branch passed 81, with no skips.
+
+### H1 · Faster open, joint target missed
+
+The table compares main → branch for Zstd. The single fresh-process open fell 27.7% on ko, 50.7% on FiQA and 24.6% on en. Only FiQA reached 40%. The gate requires both ko and FiQA.
 
 | Dataset | Open | Index MB | Build | Edit + lookup | Warm pass | Warm RSS MB |
 |---|---:|---:|---:|---:|---:|---:|
-| ko | 493.77 → 369.97 | 5.459 → 5.459 | 1636.10 → 1640.04 | 0.874 → 0.926 | 562.49 → 566.89 | 118.42 → 118.20 |
-| fiqa | 1454.32 → 725.39 | 17.352 → 17.352 | 6666.47 → 6424.57 | 0.609 → 0.628 | 120.33 → 125.53 | 195.80 → 195.49 |
-| en | 71.92 → 53.56 | 0.597 → 0.597 | 678.62 → 676.50 | 0.626 → 0.635 | 167.23 → 164.82 | 62.22 → 62.22 |
+| ko | 485.51 → 351.05 | 5.459 → 5.459 | 1516.15 → 1512.01 | 0.879 → 0.962 | 540.01 → 543.14 | 118.43 → 118.16 |
+| fiqa | 1392.96 → 687.02 | 17.352 → 17.352 | 6327.72 → 6038.90 | 0.635 → 0.616 | 114.98 → 114.25 | 195.78 → 195.53 |
+| en | 65.12 → 49.08 | 0.597 → 0.597 | 637.04 → 633.86 | 0.642 → 0.640 | 148.44 → 146.14 | 62.30 → 62.33 |
 
-**H1 missed the joint target.** FiQA open fell 50.1%, ko 25.1% and en 25.5%. The target was 40% on both ko and FiQA. The Korean diagnostic median for Python feature conversion was 129.8 ms before. After batching, the dominant stage is still native ingestion (hash lookups, character expansion and postings, 312.2 ms), compared with decompression at 19.1 ms and finish at 6.9 ms. FiQA finish dropped from 344.1 to 91.5 ms with stable counting passes over right-hand IDs. Larger loading caches and sorting scratch consume temporary RAM. Edit medians rose 6.0%, 3.2% and 1.4% respectively. Warm passes on ko and FiQA rose 0.8% and 4.3%. Avoid significance claims from these samples.
+Korean median edit latency rose 9.4% and the warm pass took 0.6% longer. FiQA and en edits fell 3.1% and 0.3%, respectively. The English warm RSS rose by 28,672 bytes. The index sizes were unchanged. Treat small differences cautiously given sample counts and uncontrolled host load.
 
-The six alternating probe pairs confirmed the same decision. Median open times in ms were 539.0 → 401.9 (ko), 1519.2 → 763.4 (FiQA) and 74.1 → 56.4 (en). The ko ranges were 512.6–554.3 before and 356.2–436.0 after.
+Six alternating pairs on the same database gave the same decision. Each cell reports the median open time and range.
 
-**H2 rejected.** The smallest FiQA pilot (64 rows and 112 KiB) used 15,048,704 bytes versus 17,351,680, saving 13.3%. Median edit plus lookup went from 0.514 to 0.886 ms (1.72×). Build went from 6.48 to 6.64 s (+2.5%). The same dictionary at 32 rows saved only 12.2% and cost 8.13 s to build. The smallest ko file saved 10.5% and build rose from 1.56 to 2.64 s. Even dropping prefixes and excluding all SQLite overhead left at least 14,069,502 FiQA bytes, above the 13,881,344-byte target. No production dictionary or v2 writer.
+| Dataset | Main | Branch | Median change |
+|---|---:|---:|---:|
+| ko | 466.61 (465.22–467.84) | 346.91 (344.15–354.99) | -25.7% |
+| fiqa | 1406.38 (1396.83–1419.91) | 695.64 (690.78–697.87) | -50.5% |
+| en | 64.89 (64.38–65.24) | 49.18 (49.08–49.39) | -24.2% |
 
-**H3 met the dense disk target and missed the warm-pass target.** Triples represent deleted, stable and dense. Compaction time lists stable and dense only.
+The materialized Korean profile measured 132.32 ms for Python feature conversion before batching. Native ingestion still dominates after batching at 270.77 ms, including hashing, character expansion and posting updates. Decompression took 18.74 ms and finalization took 6.55 ms. FiQA finalization fell from 341.87 to 92.14 ms with stable counting passes over right-hand IDs. Loading caches and sorting scratch require temporary RAM.
 
-| Dataset | Deleted fraction | Index MB | Open ms | Warm pass ms | Warm RSS MB | Compact ms |
+### H2 · Dictionary rejected, historical pilot retained
+
+The smallest FiQA pilot (64 rows and 112 KiB) used 15,048,704 bytes versus 17,351,680, saving 13.3%. Median edit plus lookup went from 0.514 to 0.886 ms (1.72×). Build went from 6.48 to 6.64 s (+2.5%). The same dictionary at 32 rows saved only 12.2% and cost 8.13 s to build. The smallest ko file saved 10.5% and build rose from 1.56 to 2.64 s. Even dropping prefixes and excluding all SQLite overhead left at least 14,069,502 FiQA bytes, above the 13,881,344-byte target. No production dictionary or v2 writer.
+
+### H3 · Dense disk target met, warm-pass target missed
+
+Triples show the deleted snapshot, default stable compaction and dense compaction. Compact time is one sample each for stable and dense mode.
+
+| Dataset | Deleted | Index MB | Open ms | Warm pass ms | Warm RSS MB | Compact ms |
 |---|---:|---:|---:|---:|---:|---:|
-| ko | 50% | 5.466 / 2.950 / 2.804 | 191.95 / 191.39 / 187.09 | 477.98 / 468.82 / 376.26 | 92.73 / 92.65 / 92.77 | 246.39 / 282.99 |
-| ko | 80% | 5.462 / 1.316 / 1.151 | 95.84 / 94.98 / 89.38 | 373.23 / 374.79 / 248.52 | 75.72 / 75.65 / 75.50 | 106.08 / 118.90 |
-| synthetic | 50% | 1.287 / 0.666 / 0.645 | 47.98 / 47.36 / 46.60 | 11.16 / 11.05 / 7.91 | 57.18 / 57.05 / 56.92 | 46.55 / 56.60 |
-| synthetic | 80% | 1.287 / 0.334 / 0.259 | 33.16 / 33.59 / 31.30 | 10.60 / 10.40 / 5.35 | 54.04 / 53.86 / 53.69 | 24.40 / 25.09 |
+| ko | 50% | 5.466 / 2.950 / 2.804 | 189.53 / 191.11 / 186.50 | 466.79 / 476.26 / 364.93 | 92.70 / 92.69 / 92.68 | 248.28 / 283.14 |
+| ko | 80% | 5.462 / 1.316 / 1.151 | 95.74 / 94.23 / 89.25 | 369.53 / 363.98 / 248.94 | 75.69 / 75.59 / 75.37 | 105.46 / 116.72 |
+| synthetic | 50% | 1.287 / 0.666 / 0.645 | 47.01 / 46.25 / 45.13 | 10.39 / 10.45 / 7.53 | 57.07 / 57.04 / 56.91 | 45.04 / 55.15 |
+| synthetic | 80% | 1.287 / 0.334 / 0.259 | 33.09 / 32.88 / 30.51 | 9.81 / 10.15 / 4.90 | 54.11 / 53.97 / 53.69 | 22.10 / 24.46 |
 
-At 80% deletion, dense space fell 78.9% and 79.9% but time fell only 33.4% and 49.5%. Stable mode trimmed 6 and 4 IDs, respectively. Stable ko warm time increased slightly. Fresh-process RSS barely moved. A separate diagnostic (`cost-*`) rebuilt the same survivors and rotated six passes each of analysis, pre-analyzed ranking and full queries. Korean medians were 88.9, 178.4 and 277.3 ms. Synthetic medians were 1.59, 3.49 and 5.36 ms. Reducing slot count leaves query analysis and scoring the same surviving postings. The timings use different cache conditions and should be interpreted separately.
+Changes below are relative to the same deleted file on the branch.
+
+| Dataset | Deleted | Stable bytes | Stable warm | Dense bytes | Dense warm |
+|---|---:|---:|---:|---:|---:|
+| ko | 50% | -46.0% | +2.0% | -48.7% | -21.8% |
+| ko | 80% | -75.9% | -1.5% | -78.9% | -32.6% |
+| synthetic | 50% | -48.3% | +0.6% | -49.9% | -27.6% |
+| synthetic | 80% | -74.1% | +3.4% | -79.9% | -50.1% |
+
+At 80% deletion both dense files shrank by over 60%, but warm passes improved by only 32.6% on ko and 50.1% on synthetic. Default compaction preserved all 10,645 ko slots and 10,000 synthetic slots at both deletion levels. It made some warm passes slower. Fresh-process RSS moved by less than 0.5 MB.
+
+A separate diagnostic rebuilt the 20% survivors and rotated six passes of each operation. Fewer slots still leave query analysis and scoring of surviving postings. Cache conditions differ from the compaction trial.
+
+| Dataset | Analysis ms | Ranking prepared queries ms | Full queries ms |
+|---|---:|---:|---:|
+| ko | 88.84 | 155.16 | 251.84 |
+| synthetic | 1.51 | 3.08 | 4.92 |
+
+### Local sanitizer follow-up
+
+A separate GCC build of `_live_native.cpp` used `-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all`. All 26 LiveIndex tests passed under ASan, UBSan and LSan with `PYTHONMALLOC=malloc` and `ASAN_OPTIONS=detect_leaks=1:halt_on_error=1`. The same build also passed 200 native create/load/finish/trim cycles. With the default Python allocator, LSan flagged 541,274 bytes at exit after the 26 tests. Importing NumPy alone also triggered an exit report (581,217 bytes). No reported allocation stack named `_live_native`. This control does not establish the cause of each allocation.

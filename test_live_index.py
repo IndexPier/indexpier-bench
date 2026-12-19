@@ -163,9 +163,10 @@ class LiveTests(unittest.TestCase):
     def test_handles_are_thread_local(self):
         self.idx.build(["first"])
         with ThreadPoolExecutor(max_workers=1) as pool:
-            for action in [self.idx.rank, self.idx.append]:
+            for action, args in [(self.idx.rank, ("second",)), (self.idx.append, ("second",)),
+                                 (self.idx.compact, ()), (self.idx.vacuum, ())]:
                 with self.assertRaisesRegex(RuntimeError, "per thread"):
-                    pool.submit(action, "second").result()
+                    pool.submit(action, *args).result()
         self.assertFalse(self.idx.rank("second"))
         self.assertTrue(self.idx.rank("first"))
 
@@ -215,6 +216,7 @@ class LiveTests(unittest.TestCase):
 
     def test_corrupt_or_missing_block_fails_closed(self):
         for sql in ("DELETE FROM blocks WHERE id=1",
+                    "UPDATE blocks SET payload=0 WHERE id=0",
                     "UPDATE blocks SET payload=x'426164' WHERE id=0",
                     "UPDATE meta SET analyzer='other'", "UPDATE meta SET slots='wrong'",
                     "UPDATE meta SET codec='wrong'", "UPDATE blocks SET payload='wrong' WHERE id=0"):
@@ -296,7 +298,7 @@ class LiveTests(unittest.TestCase):
                 self.idx.build(docs, codec="zstd" if zstd else "zlib")
                 self.idx.apply(dict.fromkeys(removed))
                 self.assertEqual(self.idx.compact(preserve_ids=stable), None if stable else keep)
-                expected = ([None if i in removed else docs[i] for i in range(keep[-1]+1)]
+                expected = ([None if i in removed else docs[i] for i in range(len(docs))]
                             if stable else compacted)
                 self.compare(expected, queries)
                 self.idx.open()
@@ -311,12 +313,93 @@ class LiveTests(unittest.TestCase):
                             self.assertEqual(self.idx.rank(q), hits)
                 self.assertEqual(self.idx.append("new"), len(expected))
 
+    def test_compact_default_keeps_slots_and_v1_blobs(self):
+        from live_index import REMOVED, _pack
+        for codec in (["zlib", "zstd"] if zstd else ["zlib"]):
+            with self.subTest(codec=codec):
+                size = BLOCK*4+1
+                self.idx.build(["old"]*size, codec=codec)
+                self.idx.apply(dict.fromkeys([*range(BLOCK, 2*BLOCK), *range(2*BLOCK+2, size)]))
+                self.assertIsNone(self.idx.compact())
+                self.idx.open()
+                self.assertEqual((self.idx.n, self.idx.slots), (BLOCK+2, size))
+                db = self.idx._db
+                self.assertEqual(db.execute("SELECT format FROM meta").fetchone(),
+                                 ("indexpier-runs-1-32",))
+                self.assertEqual(db.execute("SELECT DISTINCT typeof(payload) FROM blocks").fetchall(),
+                                 [("blob",)])
+                blocks = dict(db.execute("SELECT id,payload FROM blocks"))
+                for i in (1, 3):
+                    self.assertEqual(blocks[i], _pack([REMOVED]*BLOCK, codec))
+                self.assertEqual(blocks[4], _pack([REMOVED], codec))
+                self.assertEqual(self.idx.append("next"), size)
+                self.idx.apply(dict.fromkeys([*range(BLOCK), 2*BLOCK, 2*BLOCK+1, size]))
+                self.idx.compact()
+                self.idx.open()
+                self.assertEqual((self.idx.n, self.idx.slots), (0, size+1))
+                self.assertEqual(self.idx.append("first"), size+1)
+
+    def test_compact_rejects_non_bool_and_closed_or_busy_handle(self):
+        for action in (self.idx.compact, self.idx.vacuum):
+            with self.assertRaisesRegex(RuntimeError, "open"):
+                action()
+        self.idx.build(["a", "b"])
+        for key in ("preserve_ids", "trim_tail", "vacuum"):
+            for value in (1, 0, None, "false"):
+                with self.assertRaisesRegex(TypeError, key):
+                    self.idx.compact(**{key: value})
+        db = self.idx._db
+        db.execute("BEGIN")
+        for action in (self.idx.compact, self.idx.vacuum):
+            with self.assertRaisesRegex(RuntimeError, "transaction"):
+                action()
+            self.assertTrue(db.in_transaction)
+        db.rollback()
+        self.assertTrue(self.idx.rank("a"))
+
+    def test_compact_deferred_vacuum(self):
+        texts = [f"term{i}" for i in range(1024)]
+        self.idx.build(texts)
+        self.idx.apply(dict.fromkeys(range(1, len(texts)-1)))
+        with patch.object(self.idx, "vacuum", side_effect=KeyboardInterrupt):
+            keep = self.idx.compact(preserve_ids=False, trim_tail=True, vacuum=False)
+            self.idx.vacuum.assert_not_called()
+        self.assertEqual(keep, [0, 1023])
+        texts = [texts[i] for i in keep]
+        self.assertEqual(self.idx.rank(texts[1])[0][0], 1)
+        before = self.idx.index_bytes
+        revision = self.idx._version
+        self.idx._db.set_authorizer(lambda action, *_: sqlite3.SQLITE_DENY
+                                    if action == sqlite3.SQLITE_ATTACH else sqlite3.SQLITE_OK)
+        with self.assertRaises(sqlite3.Error):
+            self.idx.vacuum()
+        self.assertEqual(self.idx.rank(texts[1])[0][0], 1)
+        self.idx._db.set_authorizer(None)
+        self.idx.vacuum()
+        self.assertLess(self.idx.index_bytes, before)
+        self.idx.open()
+        self.assertEqual((self.idx.slots, self.idx._version), (2, revision))
+        self.assertEqual(self.idx.rank(texts[1])[0][0], 1)
+
+    def test_noncanonical_spaces_match_across_load_and_mutation(self):
+        from live_index import _pack
+        rows = [b"wfoo\twbar", b"wfoo\rwbar", b"  wfoo   wbar ",
+                "서울\t東京".encode(), "wfoo\u00a0wbar".encode(), b"   "]
+        self.idx.build(["old"]*len(rows))
+        self.idx._db.execute("UPDATE blocks SET payload=?", (_pack(rows, "zlib"),))
+        self.idx.open()
+        self.assertEqual([i for i, _ in self.idx.rank("foo")], [2])
+        self.idx.apply({0: None, 1: "new", 2: None, 3: "한글", 4: None, 5: "space"})
+        self.idx.open()
+        self.assertEqual(self.idx.rank("foo"), [])
+        for i, term in [(1, "new"), (3, "한글"), (5, "space")]:
+            self.assertEqual(self.idx.rank(term)[0][0], i)
+
     def test_compact_empty_blocks_trim_and_reuse(self):
         self.idx.build(["old"]*(4*BLOCK+1))
         self.idx.apply(dict.fromkeys([*range(BLOCK, 2*BLOCK), *range(2*BLOCK+2, 4*BLOCK+1)]))
-        self.assertIsNone(self.idx.compact())
+        self.assertIsNone(self.idx.compact(trim_tail=True))
         self.assertEqual(self.idx.slots, 2*BLOCK+2)
-        self.assertEqual(self.idx._db.execute("SELECT payload FROM blocks WHERE id=1").fetchone(), (0,))
         self.assertEqual(self.idx._db.execute("PRAGMA freelist_count").fetchone(), (0,))
         self.idx.open()
         with self.assertRaises(KeyError):
@@ -325,10 +408,20 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(self.idx.compact(preserve_ids=False), [*range(BLOCK), *range(2*BLOCK, 2*BLOCK+3)])
         self.assertEqual(self.idx.rank("new")[0][0], BLOCK+2)
         self.idx.apply(dict.fromkeys(range(self.idx.slots)))
-        self.idx.compact()
+        self.idx.compact(trim_tail=True)
         self.idx.open()
         self.assertEqual((self.idx.n, self.idx.slots), (0, 0))
         self.assertEqual(self.idx.compact(preserve_ids=False), [])
+
+    def test_compact_staging_failure_preserves_handle(self):
+        self.idx.build(["old", "kept"])
+        self.idx.delete(0)
+        with patch("live_index._pack", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                self.idx.compact(preserve_ids=False)
+        self.assertFalse(self.idx._db.in_transaction)
+        self.assertEqual(self.idx.rank("kept")[0][0], 1)
+        self.assertEqual(self.idx.compact(preserve_ids=False), [1])
 
     def test_compact_interruption_and_stale_writer(self):
         self.idx.build(["one", "two", "three"])
@@ -348,6 +441,9 @@ class LiveTests(unittest.TestCase):
             self.idx.compact()
             with self.assertRaisesRegex(RuntimeError, "changed"):
                 other.compact(preserve_ids=False)
+            self.assertEqual(other.rank("two")[0][0], 1)
+            self.assertFalse(other._db.in_transaction)
+            self.assertEqual(self.idx.append("four"), 3)
 
     def test_compact_vacuum_failure_after_commit(self):
         self.idx.build(["one", "two"])

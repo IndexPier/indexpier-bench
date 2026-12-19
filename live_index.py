@@ -56,13 +56,7 @@ def _decompress(payload, codec):
     return raw
 
 
-def _empty(payload, count):
-    return type(payload) is int and payload == 0 and count == BLOCK
-
-
 def _unpack(payload, count, codec):
-    if _empty(payload, count):
-        return [REMOVED] * count
     rows = _decompress(payload, codec).split(b"\n", BLOCK)
     if len(rows) != count:
         raise ValueError("invalid document block")
@@ -72,7 +66,10 @@ def _unpack(payload, count, codec):
 def _features(row):
     if row == REMOVED:
         return None
-    return row.decode("utf-8").split()
+    # Match load_row even on noncanonical v1 input. Only ASCII space
+    # separates runs. Tabs, CR and Unicode whitespace stay inside a run.
+    runs = row.decode("utf-8").split(" ")
+    return [run for run in runs if run] if "" in runs else runs
 
 
 class LiveIndex:
@@ -81,6 +78,7 @@ class LiveIndex:
     Use one instance per thread. build() and open() leave a searchable snapshot.
     A separate reader sees external commits after open(). Stale writes fail.
     The caller keeps the source passages, using the same IDs for prompt assembly.
+    Deleted IDs stay empty unless compact() explicitly trims or remaps them.
     """
 
     def __init__(self, root, method="multilingual"):
@@ -174,8 +172,7 @@ class LiveIndex:
     def _restore(self):
         self.n = 0
         for _, payload, count in self._blocks():
-            raw = (b"\n".join([REMOVED] * count) if _empty(payload, count)
-                   else _decompress(payload, self.codec))
+            raw = _decompress(payload, self.codec)
             self.n += self._native.load_block(self._index, raw, count)
         self._native.finish(self._index)
 
@@ -192,21 +189,46 @@ class LiveIndex:
             self.close()
             raise
 
-    def compact(self, *, preserve_ids=True):
-        """Reclaim space. Stable mode returns None and trims deleted tail IDs.
-
-        New appends can reuse trimmed IDs. Dense mode returns a list mapping
-        new IDs to old ones. The caller must reorder its source texts too.
-        Rewrites commit before VACUUM, which cannot run in a transaction.
-        A failed VACUUM warns without losing the committed mapping.
-        """
-        if self._db is None:
-            raise RuntimeError("open the index before compacting")
+    def _maintenance_db(self):
+        db = self._db
+        if db is None:
+            raise RuntimeError("open the index before maintenance")
         if get_ident() != self._owner:
             raise RuntimeError("use one live index instance per thread")
-        if type(preserve_ids) is not bool:
-            raise TypeError("preserve_ids must be a bool")
-        db = self._db
+        if db.in_transaction:
+            raise RuntimeError("maintenance requires no active transaction")
+        return db
+
+    def vacuum(self):
+        """Reclaim unused SQLite pages outside a transaction. IDs stay unchanged.
+
+        Errors propagate to the caller. This does not refresh a stale snapshot.
+        """
+        self._maintenance_db().execute("VACUUM")
+
+    def compact(self, *, preserve_ids=True, trim_tail=False, vacuum=True):
+        """Rebuild postings and reclaim space. All flags must be bools.
+
+        By default return None and keep every slot, including deleted IDs.
+        With trim_tail=True, call del texts[index.slots:] after compaction.
+        Later append() calls can reuse the trimmed IDs.
+
+        With preserve_ids=False, ignore trim_tail and return keep[new_id] =
+        old_id. To receive the mapping before potentially lengthy VACUUM,
+        use keep = index.compact(preserve_ids=False, vacuum=False), persist
+        the mapping, reorder texts with [texts[i] for i in keep], then call
+        index.vacuum(). Coordinate external writes separately.
+
+        The rewrite commits before optional VACUUM. A SQLite error during
+        automatic VACUUM emits a warning. An interruption after commit cannot
+        roll back the rewrite and can prevent delivery of the mapping.
+        """
+        for name, flag in (("preserve_ids", preserve_ids), ("trim_tail", trim_tail),
+                           ("vacuum", vacuum)):
+            if type(flag) is not bool:
+                raise TypeError(f"{name} must be a bool")
+        db = self._maintenance_db()
+        mutating = False
         db.execute("BEGIN IMMEDIATE")
         try:
             if self._metadata() != (self.codec, self._version, self.slots):
@@ -225,10 +247,11 @@ class LiveIndex:
                     end = len(rows)
                     while end and rows[end-1] == REMOVED:
                         end -= 1
-                    # SQLite encodes integer zero without payload bytes. A
-                    # missing record or truncated BLOB is still corruption.
-                    store(block, payload if end else 0)
-                    if end:
+                    # Empty blocks are still ordinary v1 compressed BLOBs.
+                    store(block, payload if end else _pack(rows, self.codec))
+                    if not trim_tail:
+                        slots += count
+                    elif end:
                         slots = block * BLOCK + end
                 else:
                     for offset, row in enumerate(rows):
@@ -258,6 +281,7 @@ class LiveIndex:
             # Build and validate a fresh snapshot before committing. This
             # discards stale terms, wide lists, dense caches and scratch RAM.
             expected = self.n
+            mutating = True
             self._index = self._native.create()
             self.slots = slots
             self._restore()
@@ -267,12 +291,16 @@ class LiveIndex:
             db.commit()
             self._version += 1
         except BaseException:
-            self.close()
+            if mutating:
+                self.close()
+            else:
+                db.rollback()
             raise
-        try:
-            db.execute("VACUUM")
-        except sqlite3.Error as exc:
-            warnings.warn(f"compaction committed but VACUUM failed: {exc}", RuntimeWarning)
+        if vacuum:
+            try:
+                self.vacuum()
+            except sqlite3.Error as exc:
+                warnings.warn(f"compaction committed but VACUUM failed: {exc}", RuntimeWarning)
         return keep
 
     def apply(self, replacements, *, additions=()):

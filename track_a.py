@@ -20,7 +20,9 @@ from live_index import BLOCK, LiveIndex, _features, zstd
 
 
 def environment():
-    return dict(platform=platform.platform(), cpu=next(
+    affinity = sorted(os.sched_getaffinity(0))
+    return dict(affinity_cpu=affinity[0] if len(affinity) == 1 else None,
+        platform=platform.platform(), cpu=next(
         line.split(":")[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
         if line.startswith("model name")), python=platform.python_version(),
         sqlite=sqlite3.sqlite_version, numpy=np.__version__, zstd=zstd.zstd_version,
@@ -218,6 +220,43 @@ def compact(name, folder):
                 results={p: compact_trial(docs, queries, p) for p in (50, 80)})
 
 
+def compatibility(name, folder):
+    """Read and edit compacted v1 databases with the archived main binary."""
+    reader = """
+from contextlib import closing
+import json
+import sys
+from live_index import LiveIndex
+
+with closing(LiveIndex(sys.argv[1], "cjk")) as idx:
+    idx.open()
+    hits = idx.rank("anchor 서울", 100)
+    idx.replace(0, "legacyedit")
+    appended = idx.append("legacyappend")
+    print(json.dumps([hits, appended]))
+"""
+    trials = []
+    for codec in ("zlib", "zstd"):
+        for mode in ("stable", "trim", "dense"):
+            with TemporaryDirectory() as root, closing(LiveIndex(root, "cjk")) as idx:
+                idx.build(["anchor 서울"]*(3*BLOCK+1), codec=codec)
+                idx.apply(dict.fromkeys([*range(BLOCK, 2*BLOCK), 3*BLOCK]))
+                idx.compact(preserve_ids=mode != "dense", trim_tail=mode == "trim")
+                expected = idx.rank("anchor 서울", 100)
+                slots = idx.slots
+                idx.close()
+                hits, appended = json.loads(subprocess.check_output(
+                    [sys.executable, "-c", reader, root], cwd=folder / "main-code"))
+                if list(map(tuple, hits)) != expected or appended != slots:
+                    raise RuntimeError("baseline reader mismatch")
+                idx.open()
+                for term, doc in (("legacyedit", 0), ("legacyappend", slots)):
+                    if [i for i, _ in idx.rank(term)] != [doc]:
+                        raise RuntimeError("baseline write mismatch")
+                trials.append(dict(codec=codec, mode=mode, appended_id=appended))
+    return dict(format=name, baseline="d6ef152", trials=trials)
+
+
 def check(name, folder):
     # Reuse the exact edit protocol, including marker swaps, length changes,
     # reopen and delete/append. No timed results from this run are reported.
@@ -340,6 +379,6 @@ def profile(name, folder):
 if __name__ == "__main__":
     action, dataset, source = sys.argv[1:]
     methods = dict(cost=query_cost, paired=paired, prefix=prefix, profile=profile,
-                   pilot=pilot, compact=compact, check=check)
+                   pilot=pilot, compact=compact, check=check, compat=compatibility)
     result = methods[action](dataset, Path(source))
     print(json.dumps(dict(environment=environment(), seed=SEED, **result), indent=2))
