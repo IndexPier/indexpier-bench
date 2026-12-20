@@ -16,6 +16,8 @@ The tests run independently. They use generated data or the files you specify. T
 
 **Results on an Apple M4**
 
+- **IndexPier 0.1.0a5** · All 204 release trials passed. With a 32 MiB limit in a Linux VM, the compact reader took 3.33 s for 38,536 warm queries. With a 64 MiB limit, mapped was fastest of the two at 2.05 s. On macOS the editable reader was fastest for repeated search. See the <a href="./research/mapped-release.md">release results, disk use and verification steps</a>. Get the <a href="https://github.com/IndexPier/indexpier">engine</a>.
+
 - **Search with a memory limit** · Under a 64 MiB Linux cgroup limit, the read-only IndexPier prototype took 1.113 s for 38,536 warm queries. PISA MaxScore took 3.614 s. Under 256 MiB, editable IndexPier took 0.885 s and Lucene through JPype took 8.584 s. At 32 MiB, PISA was faster on FiQA than either prototype. These medians cover eight separate indexes in an offline VM on the M4. See the <a href="./research/budgets.html#en">interactive comparison</a> and <a href="./research/budgets.md">method, failures and limits</a>.
 - **Index load time and memory** · We opened the same files with two builds in six paired rounds. Total open time for eight editable indexes fell from 746.1 to 453.5 ms. The largest median process RSS after warmup fell from 169.7 to 126.6 MiB. All 38,536 public queries returned the same ranked IDs and scores. See the <a href="./research/reopen.html#en">results and new engine comparison</a> and <a href="./research/reopen.md">method and limits</a>.
 - **Earlier engine comparison on five QA and three BEIR collections** · The median warm pass covered 38,536 queries. IndexPier took 1.385 s, PISA MaxScore 5.622 s, Tantivy 6.245 s, Lucene 9.638 s and standalone IResearch 14.521 s. These times include text analysis and Python calls. IndexPier took longer to open and used more memory than PISA MaxScore. Compare relevance and token use in the <a href="./research/native-rivals.html#en">offline report</a>. See the <a href="./research/native-rivals.md">versions, source changes and procedure</a>.
@@ -481,6 +483,10 @@ The file test checks exact IDs. The prompt test checks whether the selected text
 The benefit of an index depends on how often you use it. A scan of files on disk can take more time than a scan of text in memory. These results do not show a general 10,000× increase in speed.
 
 **Research and data**
+
+The <a href="./LICENSE">MIT license</a> covers the IndexPier source code.
+External libraries and datasets retain their own licenses. The benchmark
+downloads them separately. Keep raw inputs and personal indexes outside Git.
 
 The <a href="./research/2026-12-19.md">Korean research log</a> includes the test commands, settings and failures. The <a href="./results/2026-12-19/">trial data</a> include a test with groups of 1,000 files in each folder of 5,000 files. The highest FP rate stayed below 3.1% for all five mappings. With mapping 0, total search time decreased. Median P95 increased from 7.07 ms to 19.20 ms.
 
