@@ -57,8 +57,20 @@ public final class LiveLucene implements AutoCloseable {
     private IndexSearcher searcher;
 
     public LiveLucene(String folder) throws IOException {
+        this(folder, true);
+    }
+
+    /** Open a committed index in a fresh process for the static benchmark. */
+    public LiveLucene(String folder, boolean build) throws IOException {
         dir = FSDirectory.open(Path.of(folder));
-        writer = new IndexWriter(dir, new IndexWriterConfig().setOpenMode(IndexWriterConfig.OpenMode.CREATE));
+        if (build) {
+            writer = new IndexWriter(dir, new IndexWriterConfig().setOpenMode(IndexWriterConfig.OpenMode.CREATE));
+        } else {
+            writer = null;
+            reader = DirectoryReader.open(dir);
+            searcher = new IndexSearcher(reader);
+            searcher.setQueryCache(null);
+        }
     }
 
     public void put(int id, String text, boolean replace) throws IOException {

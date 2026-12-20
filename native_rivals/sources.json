@@ -1,0 +1,77 @@
+{
+  "pisa": {
+    "repo": "pisa-engine/pisa",
+    "revision": "a45fcc4a04ec73343205b6ee51729914778d5dad",
+    "sha256": "700987f6d0d634115434e67c2e53fd27776aad046b74395949992fa666bed28b"
+  },
+  "mio": {
+    "repo": "mandreyel/mio",
+    "revision": "c7c7163a82457d71ecb80e5e3d831dd808117483",
+    "sha256": "23576acb068febd7501738c0397d327121b3e72f37a5443f2c9c94e1009ad38c"
+  },
+  "FastPFor": {
+    "repo": "lemire/FastPFor",
+    "revision": "c69935a1b507ea58c4cbd2f5e32d997e2c7402e9",
+    "sha256": "4c28010da337e7d7b6612563d35ca675d260e5118bca49ce051e33ec30f2f8e4"
+  },
+  "simdcomp": {
+    "repo": "lemire/simdcomp",
+    "revision": "4e8f8b6f2833695b7f7e194b17ee7a0c350cbecc",
+    "sha256": "895260f6a7fdd00d6cff4199f78db53fde5734fd3730ea914ebfaa9e3c92a073"
+  },
+  "GSL": {
+    "repo": "microsoft/GSL",
+    "revision": "0f68d133fa6fd2973951b8aaab481e34bbfd2cf4",
+    "sha256": "abbbaa085d60c6b75eadabf2faaf5e42031be709bb558309820ead366ffcb9ea"
+  },
+  "fmt": {
+    "repo": "fmtlib/fmt",
+    "revision": "9f70b034e1cbd39e6beee8de7cf0bafba8ee4f80",
+    "sha256": "cdcbe7da4feeaf67c9cb2f2ddae2583808bb39cd8944c13e4eb430702bbeffad"
+  },
+  "spdlog": {
+    "repo": "gabime/spdlog",
+    "revision": "a7148b718ea2fabb8387cb90aee9bf448da63e65",
+    "sha256": "c85af153ad14cf26e32396ba4d19d2371b16f99151f23aa3189e99e161813cdb"
+  },
+  "range-v3": {
+    "repo": "ericniebler/range-v3",
+    "revision": "8a732ee6736af8af024b5b2032580b85a9be8239",
+    "sha256": "6cd6a412db92bf3c26a408f5807751f976b4a4cb2801c705cb63001e53b47a11"
+  },
+  "Porter2": {
+    "repo": "pisa-engine/Porter2",
+    "revision": "ac4f2021cf34638595313a82acaab2d56b24535d",
+    "sha256": "69b172a7eef2b9ed90beaf086c33750c7a09473b40a0bbb4fcd3a67cf3a3c406"
+  },
+  "KrovetzStemmer": {
+    "repo": "pisa-engine/KrovetzStemmer",
+    "revision": "c4d40a75f6560fa21bc560b258224c83560f724f",
+    "sha256": "25204d58e1087480f79f83777a542cb251739f7dc58df8fb391a146365d16316"
+  },
+  "onetbb": {
+    "repo": "uxlfoundation/oneTBB",
+    "revision": "v2022.3.0",
+    "sha256": "01598a46c1162c27253a0de0236f520fd8ee8166e9ebb84a4243574f88e6e50a"
+  },
+  "iresearch": {
+    "repo": "iresearch-toolkit/iresearch",
+    "revision": "6348eeede29fc21f9305ad4cd5fe2b18b4f3f951",
+    "sha256": "ed7643845bf9375a1c7d44e3051276a82db036be31fa5e4bcc25bcb98befc710"
+  },
+  "abseil-cpp": {
+    "repo": "arangodb/abseil-cpp",
+    "revision": "4e312c3a15f61c62afa543c4ed06128073074f4e",
+    "sha256": "7762cd52ca850fd68455b5f1e48dbac229824ce1a2fc0079564e623585e89d68"
+  },
+  "velocypack": {
+    "repo": "arangodb/velocypack",
+    "revision": "3e3e9416c478e2f12282d6dc4a619fd5d5f39918",
+    "sha256": "2ef71cc9aa36efed3c372003b3651cbaa2d39ec079f035592161419f7985ff20"
+  },
+  "snowball": {
+    "repo": "snowballstem/snowball",
+    "revision": "v2.0.0",
+    "sha256": "f047a33f3bcaf12f3ab06ce3f1237a911e21a510035dca9016f9140f4041b006"
+  }
+}

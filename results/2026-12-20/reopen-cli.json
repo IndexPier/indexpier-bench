@@ -1,0 +1,342 @@
+{
+  "before": [
+    {
+      "version": "indexpier 0.1.0a4",
+      "passages": 1000000,
+      "trial": 1,
+      "seed": 20261219,
+      "queries": 768,
+      "index": {
+        "elapsed_ns": 15961985542,
+        "peak_bytes": 62046208
+      },
+      "refresh": {
+        "elapsed_ns": 4968049375,
+        "peak_bytes": 43712512
+      },
+      "status": {
+        "elapsed_ns": 1195399333,
+        "peak_bytes": 38191104
+      },
+      "freeze": {
+        "elapsed_ns": 8889423917,
+        "peak_bytes": 509394944
+      },
+      "editable_bytes": 274483200,
+      "snapshot_bytes": 218755072,
+      "editable": {
+        "elapsed_ns": 2981210125,
+        "peak_bytes": 481804288
+      },
+      "snapshot": {
+        "elapsed_ns": 258283916,
+        "peak_bytes": 66502656
+      },
+      "hit_sha256": "1613d014e1278ab6935edd3b4b4ce9c38bdd0fa20c1e753a126cea9ed4b7a190",
+      "edit": {
+        "elapsed_ns": 4512861375,
+        "peak_bytes": 43466752
+      },
+      "verify": {
+        "elapsed_ns": 2897060458,
+        "peak_bytes": 484491264
+      }
+    },
+    {
+      "version": "indexpier 0.1.0a4",
+      "passages": 1000000,
+      "trial": 2,
+      "seed": 20261219,
+      "queries": 768,
+      "index": {
+        "elapsed_ns": 15944437792,
+        "peak_bytes": 62144512
+      },
+      "refresh": {
+        "elapsed_ns": 4291560125,
+        "peak_bytes": 43499520
+      },
+      "status": {
+        "elapsed_ns": 1196154500,
+        "peak_bytes": 38141952
+      },
+      "freeze": {
+        "elapsed_ns": 8887059958,
+        "peak_bytes": 509247488
+      },
+      "editable_bytes": 274483200,
+      "snapshot_bytes": 218755072,
+      "editable": {
+        "elapsed_ns": 2943656833,
+        "peak_bytes": 481869824
+      },
+      "snapshot": {
+        "elapsed_ns": 279221333,
+        "peak_bytes": 66584576
+      },
+      "hit_sha256": "1613d014e1278ab6935edd3b4b4ce9c38bdd0fa20c1e753a126cea9ed4b7a190",
+      "edit": {
+        "elapsed_ns": 4518692750,
+        "peak_bytes": 44810240
+      },
+      "verify": {
+        "elapsed_ns": 2920100583,
+        "peak_bytes": 484261888
+      }
+    },
+    {
+      "version": "indexpier 0.1.0a4",
+      "passages": 1000000,
+      "trial": 3,
+      "seed": 20261219,
+      "queries": 768,
+      "index": {
+        "elapsed_ns": 16085175667,
+        "peak_bytes": 62357504
+      },
+      "refresh": {
+        "elapsed_ns": 4303514250,
+        "peak_bytes": 43679744
+      },
+      "status": {
+        "elapsed_ns": 1211631625,
+        "peak_bytes": 38191104
+      },
+      "freeze": {
+        "elapsed_ns": 8447180833,
+        "peak_bytes": 509313024
+      },
+      "editable_bytes": 274483200,
+      "snapshot_bytes": 218755072,
+      "editable": {
+        "elapsed_ns": 2973688666,
+        "peak_bytes": 481918976
+      },
+      "snapshot": {
+        "elapsed_ns": 276133250,
+        "peak_bytes": 66224128
+      },
+      "hit_sha256": "1613d014e1278ab6935edd3b4b4ce9c38bdd0fa20c1e753a126cea9ed4b7a190",
+      "edit": {
+        "elapsed_ns": 4514564083,
+        "peak_bytes": 44154880
+      },
+      "verify": {
+        "elapsed_ns": 2806776834,
+        "peak_bytes": 481902592
+      }
+    },
+    {
+      "version": "indexpier 0.1.0a4",
+      "passages": 1000000,
+      "trial": 4,
+      "seed": 20261219,
+      "queries": 768,
+      "index": {
+        "elapsed_ns": 16075745750,
+        "peak_bytes": 61669376
+      },
+      "refresh": {
+        "elapsed_ns": 4337334125,
+        "peak_bytes": 43892736
+      },
+      "status": {
+        "elapsed_ns": 1306592208,
+        "peak_bytes": 38174720
+      },
+      "freeze": {
+        "elapsed_ns": 9318906166,
+        "peak_bytes": 521682944
+      },
+      "editable_bytes": 274483200,
+      "snapshot_bytes": 218755072,
+      "editable": {
+        "elapsed_ns": 3365719500,
+        "peak_bytes": 481968128
+      },
+      "snapshot": {
+        "elapsed_ns": 266935375,
+        "peak_bytes": 66322432
+      },
+      "hit_sha256": "1613d014e1278ab6935edd3b4b4ce9c38bdd0fa20c1e753a126cea9ed4b7a190",
+      "edit": {
+        "elapsed_ns": 4274771125,
+        "peak_bytes": 43384832
+      },
+      "verify": {
+        "elapsed_ns": 2888654625,
+        "peak_bytes": 484671488
+      }
+    }
+  ],
+  "after": [
+    {
+      "version": "indexpier 0.1.0a4",
+      "passages": 1000000,
+      "trial": 1,
+      "seed": 20261219,
+      "queries": 768,
+      "index": {
+        "elapsed_ns": 16047864250,
+        "peak_bytes": 56688640
+      },
+      "refresh": {
+        "elapsed_ns": 4294365042,
+        "peak_bytes": 38076416
+      },
+      "status": {
+        "elapsed_ns": 1152827583,
+        "peak_bytes": 30015488
+      },
+      "freeze": {
+        "elapsed_ns": 7895927917,
+        "peak_bytes": 413761536
+      },
+      "editable_bytes": 274483200,
+      "snapshot_bytes": 218755072,
+      "editable": {
+        "elapsed_ns": 2557912875,
+        "peak_bytes": 384270336
+      },
+      "snapshot": {
+        "elapsed_ns": 216494417,
+        "peak_bytes": 58146816
+      },
+      "hit_sha256": "1613d014e1278ab6935edd3b4b4ce9c38bdd0fa20c1e753a126cea9ed4b7a190",
+      "edit": {
+        "elapsed_ns": 4310022458,
+        "peak_bytes": 38338560
+      },
+      "verify": {
+        "elapsed_ns": 2461365083,
+        "peak_bytes": 418709504
+      }
+    },
+    {
+      "version": "indexpier 0.1.0a4",
+      "passages": 1000000,
+      "trial": 2,
+      "seed": 20261219,
+      "queries": 768,
+      "index": {
+        "elapsed_ns": 16773488417,
+        "peak_bytes": 57245696
+      },
+      "refresh": {
+        "elapsed_ns": 4561205334,
+        "peak_bytes": 38125568
+      },
+      "status": {
+        "elapsed_ns": 1151151000,
+        "peak_bytes": 29999104
+      },
+      "freeze": {
+        "elapsed_ns": 7953422917,
+        "peak_bytes": 418381824
+      },
+      "editable_bytes": 274483200,
+      "snapshot_bytes": 218755072,
+      "editable": {
+        "elapsed_ns": 2420246458,
+        "peak_bytes": 383975424
+      },
+      "snapshot": {
+        "elapsed_ns": 226955084,
+        "peak_bytes": 58146816
+      },
+      "hit_sha256": "1613d014e1278ab6935edd3b4b4ce9c38bdd0fa20c1e753a126cea9ed4b7a190",
+      "edit": {
+        "elapsed_ns": 4465576666,
+        "peak_bytes": 38191104
+      },
+      "verify": {
+        "elapsed_ns": 2245786333,
+        "peak_bytes": 416956416
+      }
+    },
+    {
+      "version": "indexpier 0.1.0a4",
+      "passages": 1000000,
+      "trial": 3,
+      "seed": 20261219,
+      "queries": 768,
+      "index": {
+        "elapsed_ns": 15765111083,
+        "peak_bytes": 56836096
+      },
+      "refresh": {
+        "elapsed_ns": 4254012084,
+        "peak_bytes": 38961152
+      },
+      "status": {
+        "elapsed_ns": 1122975000,
+        "peak_bytes": 30015488
+      },
+      "freeze": {
+        "elapsed_ns": 8094744958,
+        "peak_bytes": 418725888
+      },
+      "editable_bytes": 274483200,
+      "snapshot_bytes": 218755072,
+      "editable": {
+        "elapsed_ns": 2441857875,
+        "peak_bytes": 382304256
+      },
+      "snapshot": {
+        "elapsed_ns": 220024167,
+        "peak_bytes": 58130432
+      },
+      "hit_sha256": "1613d014e1278ab6935edd3b4b4ce9c38bdd0fa20c1e753a126cea9ed4b7a190",
+      "edit": {
+        "elapsed_ns": 4286651250,
+        "peak_bytes": 38174720
+      },
+      "verify": {
+        "elapsed_ns": 2489367959,
+        "peak_bytes": 419217408
+      }
+    },
+    {
+      "version": "indexpier 0.1.0a4",
+      "passages": 1000000,
+      "trial": 4,
+      "seed": 20261219,
+      "queries": 768,
+      "index": {
+        "elapsed_ns": 16689165000,
+        "peak_bytes": 57081856
+      },
+      "refresh": {
+        "elapsed_ns": 4469756084,
+        "peak_bytes": 39354368
+      },
+      "status": {
+        "elapsed_ns": 1228751417,
+        "peak_bytes": 30113792
+      },
+      "freeze": {
+        "elapsed_ns": 8779166459,
+        "peak_bytes": 418709504
+      },
+      "editable_bytes": 274483200,
+      "snapshot_bytes": 218755072,
+      "editable": {
+        "elapsed_ns": 2516842416,
+        "peak_bytes": 382402560
+      },
+      "snapshot": {
+        "elapsed_ns": 228994459,
+        "peak_bytes": 58376192
+      },
+      "hit_sha256": "1613d014e1278ab6935edd3b4b4ce9c38bdd0fa20c1e753a126cea9ed4b7a190",
+      "edit": {
+        "elapsed_ns": 4595293791,
+        "peak_bytes": 39403520
+      },
+      "verify": {
+        "elapsed_ns": 2619051333,
+        "peak_bytes": 417185792
+      }
+    }
+  ]
+}

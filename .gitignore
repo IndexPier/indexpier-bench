@@ -5,3 +5,4 @@ __pycache__/
 /_impact_native*.so
 /_file_native*.so
 /_live_native*.so
+/native_rivals/_mapped*.so
