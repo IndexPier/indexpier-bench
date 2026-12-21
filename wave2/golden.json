@@ -1,0 +1,1818 @@
+{
+  "files": {
+    ".gitignore": "generated/\nvendor/\n",
+    ".indexpierignore": "drafts/secret.md\n",
+    "archive/policy0-00.md": "policy0 export quota is 12 hours by default.",
+    "templates/policy0-01.md": "policy0 export quota is 12 hours by default.",
+    "archive/policy0-02.md": "policy0 export quota is 12 hours by default.",
+    "templates/policy0-03.md": "policy0 export quota is 12 hours by default.",
+    "archive/policy0-04.md": "policy0 export quota is 12 hours by default.",
+    "templates/policy0-05.md": "policy0 export quota is 12 hours by default.",
+    "archive/policy0-06.md": "policy0 export quota is 12 hours by default.",
+    "templates/policy0-07.md": "policy0 export quota is 12 hours by default.",
+    "docs/en/policy0.md": "Exception for policy0 export quota on air-gapped sites. Allow up to 72 hours after the operator signs the log.",
+    "archive/policy1-00.md": "policy1 archive lock is 13 hours by default.",
+    "templates/policy1-01.md": "policy1 archive lock is 13 hours by default.",
+    "archive/policy1-02.md": "policy1 archive lock is 13 hours by default.",
+    "templates/policy1-03.md": "policy1 archive lock is 13 hours by default.",
+    "archive/policy1-04.md": "policy1 archive lock is 13 hours by default.",
+    "templates/policy1-05.md": "policy1 archive lock is 13 hours by default.",
+    "archive/policy1-06.md": "policy1 archive lock is 13 hours by default.",
+    "templates/policy1-07.md": "policy1 archive lock is 13 hours by default.",
+    "archive/policy1-08.md": "policy1 archive lock is 13 hours by default.",
+    "docs/en/policy1.md": "Exception for policy1 archive lock on air-gapped sites. Allow up to 73 hours after the operator signs the log.",
+    "archive/policy2-00.md": "policy2 backup window is 14 hours by default.",
+    "templates/policy2-01.md": "policy2 backup window is 14 hours by default.",
+    "archive/policy2-02.md": "policy2 backup window is 14 hours by default.",
+    "templates/policy2-03.md": "policy2 backup window is 14 hours by default.",
+    "archive/policy2-04.md": "policy2 backup window is 14 hours by default.",
+    "templates/policy2-05.md": "policy2 backup window is 14 hours by default.",
+    "archive/policy2-06.md": "policy2 backup window is 14 hours by default.",
+    "templates/policy2-07.md": "policy2 backup window is 14 hours by default.",
+    "archive/policy2-08.md": "policy2 backup window is 14 hours by default.",
+    "templates/policy2-09.md": "policy2 backup window is 14 hours by default.",
+    "docs/en/policy2.md": "Exception for policy2 backup window on air-gapped sites. Allow up to 74 hours after the operator signs the log.",
+    "archive/policy3-00.md": "policy3 receipt expiry is 15 hours by default.",
+    "templates/policy3-01.md": "policy3 receipt expiry is 15 hours by default.",
+    "archive/policy3-02.md": "policy3 receipt expiry is 15 hours by default.",
+    "templates/policy3-03.md": "policy3 receipt expiry is 15 hours by default.",
+    "archive/policy3-04.md": "policy3 receipt expiry is 15 hours by default.",
+    "templates/policy3-05.md": "policy3 receipt expiry is 15 hours by default.",
+    "archive/policy3-06.md": "policy3 receipt expiry is 15 hours by default.",
+    "templates/policy3-07.md": "policy3 receipt expiry is 15 hours by default.",
+    "archive/policy3-08.md": "policy3 receipt expiry is 15 hours by default.",
+    "templates/policy3-09.md": "policy3 receipt expiry is 15 hours by default.",
+    "archive/policy3-10.md": "policy3 receipt expiry is 15 hours by default.",
+    "docs/en/policy3.md": "Exception for policy3 receipt expiry on air-gapped sites. Allow up to 75 hours after the operator signs the log.",
+    "archive/policy4-00.md": "policy4 session timeout is 16 hours by default.",
+    "templates/policy4-01.md": "policy4 session timeout is 16 hours by default.",
+    "archive/policy4-02.md": "policy4 session timeout is 16 hours by default.",
+    "templates/policy4-03.md": "policy4 session timeout is 16 hours by default.",
+    "archive/policy4-04.md": "policy4 session timeout is 16 hours by default.",
+    "templates/policy4-05.md": "policy4 session timeout is 16 hours by default.",
+    "archive/policy4-06.md": "policy4 session timeout is 16 hours by default.",
+    "templates/policy4-07.md": "policy4 session timeout is 16 hours by default.",
+    "archive/policy4-08.md": "policy4 session timeout is 16 hours by default.",
+    "templates/policy4-09.md": "policy4 session timeout is 16 hours by default.",
+    "archive/policy4-10.md": "policy4 session timeout is 16 hours by default.",
+    "templates/policy4-11.md": "policy4 session timeout is 16 hours by default.",
+    "docs/en/policy4.md": "Exception for policy4 session timeout on air-gapped sites. Allow up to 76 hours after the operator signs the log.",
+    "archive/policy5-00.md": "policy5 review period is 17 hours by default.",
+    "templates/policy5-01.md": "policy5 review period is 17 hours by default.",
+    "archive/policy5-02.md": "policy5 review period is 17 hours by default.",
+    "templates/policy5-03.md": "policy5 review period is 17 hours by default.",
+    "archive/policy5-04.md": "policy5 review period is 17 hours by default.",
+    "templates/policy5-05.md": "policy5 review period is 17 hours by default.",
+    "archive/policy5-06.md": "policy5 review period is 17 hours by default.",
+    "templates/policy5-07.md": "policy5 review period is 17 hours by default.",
+    "docs/en/policy5.md": "Exception for policy5 review period on air-gapped sites. Allow up to 77 hours after the operator signs the log.",
+    "archive/policy6-00.md": "policy6 retention policy is 18 hours by default.",
+    "templates/policy6-01.md": "policy6 retention policy is 18 hours by default.",
+    "archive/policy6-02.md": "policy6 retention policy is 18 hours by default.",
+    "templates/policy6-03.md": "policy6 retention policy is 18 hours by default.",
+    "archive/policy6-04.md": "policy6 retention policy is 18 hours by default.",
+    "templates/policy6-05.md": "policy6 retention policy is 18 hours by default.",
+    "archive/policy6-06.md": "policy6 retention policy is 18 hours by default.",
+    "templates/policy6-07.md": "policy6 retention policy is 18 hours by default.",
+    "archive/policy6-08.md": "policy6 retention policy is 18 hours by default.",
+    "docs/en/policy6.md": "Exception for policy6 retention policy on air-gapped sites. Allow up to 78 hours after the operator signs the log.",
+    "archive/policy7-00.md": "policy7 token rotation is 19 hours by default.",
+    "templates/policy7-01.md": "policy7 token rotation is 19 hours by default.",
+    "archive/policy7-02.md": "policy7 token rotation is 19 hours by default.",
+    "templates/policy7-03.md": "policy7 token rotation is 19 hours by default.",
+    "archive/policy7-04.md": "policy7 token rotation is 19 hours by default.",
+    "templates/policy7-05.md": "policy7 token rotation is 19 hours by default.",
+    "archive/policy7-06.md": "policy7 token rotation is 19 hours by default.",
+    "templates/policy7-07.md": "policy7 token rotation is 19 hours by default.",
+    "archive/policy7-08.md": "policy7 token rotation is 19 hours by default.",
+    "templates/policy7-09.md": "policy7 token rotation is 19 hours by default.",
+    "docs/en/policy7.md": "Exception for policy7 token rotation on air-gapped sites. Allow up to 79 hours after the operator signs the log.",
+    "archive/policy8-00.md": "policy8 retry delay is 20 hours by default.",
+    "templates/policy8-01.md": "policy8 retry delay is 20 hours by default.",
+    "archive/policy8-02.md": "policy8 retry delay is 20 hours by default.",
+    "templates/policy8-03.md": "policy8 retry delay is 20 hours by default.",
+    "archive/policy8-04.md": "policy8 retry delay is 20 hours by default.",
+    "templates/policy8-05.md": "policy8 retry delay is 20 hours by default.",
+    "archive/policy8-06.md": "policy8 retry delay is 20 hours by default.",
+    "templates/policy8-07.md": "policy8 retry delay is 20 hours by default.",
+    "archive/policy8-08.md": "policy8 retry delay is 20 hours by default.",
+    "templates/policy8-09.md": "policy8 retry delay is 20 hours by default.",
+    "archive/policy8-10.md": "policy8 retry delay is 20 hours by default.",
+    "docs/en/policy8.md": "Exception for policy8 retry delay on air-gapped sites. Allow up to 80 hours after the operator signs the log.",
+    "archive/policy9-00.md": "policy9 cache lifetime is 21 hours by default.",
+    "templates/policy9-01.md": "policy9 cache lifetime is 21 hours by default.",
+    "archive/policy9-02.md": "policy9 cache lifetime is 21 hours by default.",
+    "templates/policy9-03.md": "policy9 cache lifetime is 21 hours by default.",
+    "archive/policy9-04.md": "policy9 cache lifetime is 21 hours by default.",
+    "templates/policy9-05.md": "policy9 cache lifetime is 21 hours by default.",
+    "archive/policy9-06.md": "policy9 cache lifetime is 21 hours by default.",
+    "templates/policy9-07.md": "policy9 cache lifetime is 21 hours by default.",
+    "archive/policy9-08.md": "policy9 cache lifetime is 21 hours by default.",
+    "templates/policy9-09.md": "policy9 cache lifetime is 21 hours by default.",
+    "archive/policy9-10.md": "policy9 cache lifetime is 21 hours by default.",
+    "templates/policy9-11.md": "policy9 cache lifetime is 21 hours by default.",
+    "docs/en/policy9.md": "Exception for policy9 cache lifetime on air-gapped sites. Allow up to 81 hours after the operator signs the log.",
+    "archive/policy10-00.md": "policy10 upload cap is 22 hours by default.",
+    "templates/policy10-01.md": "policy10 upload cap is 22 hours by default.",
+    "archive/policy10-02.md": "policy10 upload cap is 22 hours by default.",
+    "templates/policy10-03.md": "policy10 upload cap is 22 hours by default.",
+    "archive/policy10-04.md": "policy10 upload cap is 22 hours by default.",
+    "templates/policy10-05.md": "policy10 upload cap is 22 hours by default.",
+    "archive/policy10-06.md": "policy10 upload cap is 22 hours by default.",
+    "templates/policy10-07.md": "policy10 upload cap is 22 hours by default.",
+    "docs/en/policy10.md": "Exception for policy10 upload cap on air-gapped sites. Allow up to 82 hours after the operator signs the log.",
+    "archive/policy11-00.md": "policy11 restore deadline is 23 hours by default.",
+    "templates/policy11-01.md": "policy11 restore deadline is 23 hours by default.",
+    "archive/policy11-02.md": "policy11 restore deadline is 23 hours by default.",
+    "templates/policy11-03.md": "policy11 restore deadline is 23 hours by default.",
+    "archive/policy11-04.md": "policy11 restore deadline is 23 hours by default.",
+    "templates/policy11-05.md": "policy11 restore deadline is 23 hours by default.",
+    "archive/policy11-06.md": "policy11 restore deadline is 23 hours by default.",
+    "templates/policy11-07.md": "policy11 restore deadline is 23 hours by default.",
+    "archive/policy11-08.md": "policy11 restore deadline is 23 hours by default.",
+    "docs/en/policy11.md": "Exception for policy11 restore deadline on air-gapped sites. Allow up to 83 hours after the operator signs the log.",
+    "docs/ko/0.md": "# control0 승인 current contract rev0 enabled",
+    "archive/control0.txt": "control0 승인 control0 승인 control0 승인 control0 승인 RETIRED",
+    "generated/notes.md": "control0 승인 control0 승인 control0 승인 control0 승인 control0 승인 control0 승인 IGNORED\ncontrol1 점검 control1 점검 control1 점검 control1 점검 control1 점검 control1 점검 IGNORED\ncontrol2 예약 control2 예약 control2 예약 control2 예약 control2 예약 control2 예약 IGNORED\ncontrol3 알림 control3 알림 control3 알림 control3 알림 control3 알림 control3 알림 IGNORED\ncontrol4 예산 control4 예산 control4 예산 control4 예산 control4 예산 control4 예산 IGNORED\ncontrol5 restoring control5 restoring control5 restoring control5 restoring control5 restoring control5 restoring IGNORED\ncontrol6 replay control6 replay control6 replay control6 replay control6 replay control6 replay IGNORED\ncontrol7 retry control7 retry control7 retry control7 retry control7 retry control7 retry IGNORED\ncontrol8 backoff control8 backoff control8 backoff control8 backoff control8 backoff control8 backoff IGNORED\ncontrol9 audit control9 audit control9 audit control9 audit control9 audit control9 audit IGNORED\n",
+    "vendor/refs.md": "control0 승인 control0 승인 control0 승인 control0 승인 control0 승인 control0 승인 IGNORED\ncontrol1 점검 control1 점검 control1 점검 control1 점검 control1 점검 control1 점검 IGNORED\ncontrol2 예약 control2 예약 control2 예약 control2 예약 control2 예약 control2 예약 IGNORED\ncontrol3 알림 control3 알림 control3 알림 control3 알림 control3 알림 control3 알림 IGNORED\ncontrol4 예산 control4 예산 control4 예산 control4 예산 control4 예산 control4 예산 IGNORED\ncontrol5 restoring control5 restoring control5 restoring control5 restoring control5 restoring control5 restoring IGNORED\ncontrol6 replay control6 replay control6 replay control6 replay control6 replay control6 replay IGNORED\ncontrol7 retry control7 retry control7 retry control7 retry control7 retry control7 retry IGNORED\ncontrol8 backoff control8 backoff control8 backoff control8 backoff control8 backoff control8 backoff IGNORED\ncontrol9 audit control9 audit control9 audit control9 audit control9 audit control9 audit IGNORED\n",
+    "drafts/secret.md": "control0 승인 control0 승인 control0 승인 control0 승인 control0 승인 control0 승인 IGNORED\ncontrol1 점검 control1 점검 control1 점검 control1 점검 control1 점검 control1 점검 IGNORED\ncontrol2 예약 control2 예약 control2 예약 control2 예약 control2 예약 control2 예약 IGNORED\ncontrol3 알림 control3 알림 control3 알림 control3 알림 control3 알림 control3 알림 IGNORED\ncontrol4 예산 control4 예산 control4 예산 control4 예산 control4 예산 control4 예산 IGNORED\ncontrol5 restoring control5 restoring control5 restoring control5 restoring control5 restoring control5 restoring IGNORED\ncontrol6 replay control6 replay control6 replay control6 replay control6 replay control6 replay IGNORED\ncontrol7 retry control7 retry control7 retry control7 retry control7 retry control7 retry IGNORED\ncontrol8 backoff control8 backoff control8 backoff control8 backoff control8 backoff control8 backoff IGNORED\ncontrol9 audit control9 audit control9 audit control9 audit control9 audit control9 audit IGNORED\n",
+    "docs/ko/1.md": "# control1 점검 current contract rev1 enabled",
+    "archive/control1.txt": "control1 점검 control1 점검 control1 점검 control1 점검 RETIRED",
+    "docs/ko/2.md": "# control2 예약 current contract rev2 enabled",
+    "archive/control2.txt": "control2 예약 control2 예약 control2 예약 control2 예약 RETIRED",
+    "docs/ko/3.md": "# control3 알림 current contract rev3 enabled",
+    "archive/control3.txt": "control3 알림 control3 알림 control3 알림 control3 알림 RETIRED",
+    "docs/ko/4.md": "# control4 예산 current contract rev4 enabled",
+    "archive/control4.txt": "control4 예산 control4 예산 control4 예산 control4 예산 RETIRED",
+    "src/control5.py": "# control5 restoring current contract rev5 enabled",
+    "archive/control5.txt": "control5 restoring control5 restoring control5 restoring control5 restoring RETIRED",
+    "src/control6.py": "# control6 replay current contract rev6 enabled",
+    "archive/control6.txt": "control6 replay control6 replay control6 replay control6 replay RETIRED",
+    "src/control7.py": "# control7 retry current contract rev7 enabled",
+    "archive/control7.txt": "control7 retry control7 retry control7 retry control7 retry RETIRED",
+    "src/control8.py": "# control8 backoff current contract rev8 enabled",
+    "archive/control8.txt": "control8 backoff control8 backoff control8 backoff control8 backoff RETIRED",
+    "src/control9.py": "# control9 audit current contract rev9 enabled",
+    "archive/control9.txt": "control9 audit control9 audit control9 audit control9 audit RETIRED",
+    "src/module0.py": "# module0 zero-downtime rollback\nLIMIT = 11",
+    "docs/en/module0.md": "module0 supports zero-downtime rollback on primary nodes.",
+    "archive/module0.md": "module0 zero-downtime rollback legacy",
+    "templates/module0.txt": "module0 zero-downtime manual rollback",
+    "src/module1.py": "# module1 ERR_STALE_REVISION\nLIMIT = 12",
+    "docs/en/module1.md": "module1 supports ERR_STALE_REVISION on primary nodes.",
+    "archive/module1.md": "module1 ERR_STALE_REVISION legacy",
+    "templates/module1.txt": "module1 ERRXSTALEXREVISION",
+    "src/module2.py": "# module2 sync_paths\nLIMIT = 13",
+    "docs/en/module2.md": "module2 supports sync_paths on primary nodes.",
+    "archive/module2.md": "module2 sync_paths legacy",
+    "templates/module2.txt": "module2 syncXpaths",
+    "src/module3.py": "# module3 파일 잠금\nLIMIT = 14",
+    "docs/en/module3.md": "module3 supports 파일 잠금 on primary nodes.",
+    "archive/module3.md": "module3 파일 잠금 legacy",
+    "templates/module3.txt": "module3 파일 manual 잠금",
+    "src/module4.py": "# module4 retry budget\nLIMIT = 15",
+    "docs/en/module4.md": "module4 supports retry budget on primary nodes.",
+    "archive/module4.md": "module4 retry budget legacy",
+    "templates/module4.txt": "module4 retry manual budget",
+    "src/module5.py": "# module5 캐시 flush\nLIMIT = 16",
+    "docs/en/module5.md": "module5 supports 캐시 flush on primary nodes.",
+    "archive/module5.md": "module5 캐시 flush legacy",
+    "templates/module5.txt": "module5 캐시 manual flush",
+    "src/module6.py": "# module6 read only\nLIMIT = 17",
+    "docs/en/module6.md": "module6 supports read only on primary nodes.",
+    "archive/module6.md": "module6 read only legacy",
+    "templates/module6.txt": "module6 read manual only",
+    "src/module7.py": "# module7 health check\nLIMIT = 18",
+    "docs/en/module7.md": "module7 supports health check on primary nodes.",
+    "archive/module7.md": "module7 health check legacy",
+    "templates/module7.txt": "module7 health manual check",
+    "src/module8.py": "# module8 schema version\nLIMIT = 19",
+    "docs/en/module8.md": "module8 supports schema version on primary nodes.",
+    "archive/module8.md": "module8 schema version legacy",
+    "templates/module8.txt": "module8 schema manual version",
+    "src/module9.py": "# module9 safe mode\nLIMIT = 20",
+    "docs/en/module9.md": "module9 supports safe mode on primary nodes.",
+    "archive/module9.md": "module9 safe mode legacy",
+    "templates/module9.txt": "module9 safe manual mode",
+    "docs/ko/faq0.md": "장애 복구 담당자는 백업본을 복원한다.",
+    "docs/ko/faq1.md": "배포 중단 기준은 오류율 2퍼센트다.",
+    "docs/ko/faq2.md": "승인자 부재 시 대리인을 지정한다.",
+    "docs/en/faq3.md": "Rotate the signing key in the console.",
+    "docs/en/faq4.md": "A failed upload restarts at the last checkpoint.",
+    "docs/en/faq5.md": "Suspend an account after three notices.",
+    "docs/zh/faq6.md": "恢复备份文件时先确认日期。",
+    "docs/zh/faq7.md": "访问权限由管理员分配。",
+    "docs/zh/faq8.md": "默认缓存过期时间为五分钟。",
+    "docs/ja/faq9.md": "障害時の切り戻しは管理画面から開始します。",
+    "docs/ja/faq10.md": "接続失敗の場合は再試行を三回行う。",
+    "docs/ko/faq11.md": "worker 재시작 전에 queue 상태를 확인한다.",
+    "docs/ko/section0.md": "# Runbook\n## 롤백 예외 조건\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nTicket R0 requires 18 credits.",
+    "docs/ko/section1.md": "# Runbook\n## 접속 시간 제한\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nTicket R1 requires 19 credits.",
+    "docs/ko/section2.md": "# Runbook\n## 자동 복구\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nTicket R2 requires 20 credits.",
+    "docs/ko/section3.md": "# Runbook\n## 동기화 주기\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nTicket R3 requires 21 credits.",
+    "docs/ko/section4.md": "# Runbook\n## 장애 알림\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nTicket R4 requires 22 credits.",
+    "docs/en/section5.md": "# Runbook\n## Backup vault\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nTicket R5 requires 23 credits.",
+    "docs/en/section6.md": "# Runbook\n## Transfer approval\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nTicket R6 requires 24 credits.",
+    "docs/en/section7.md": "# Runbook\n## Cluster drain\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nTicket R7 requires 25 credits.",
+    "docs/en/section8.md": "# Runbook\n## Access audit\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nTicket R8 requires 26 credits.",
+    "docs/en/section9.md": "# Runbook\n## Session renewal\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nReference procedures.\nTicket R9 requires 27 credits.",
+    "docs/en/v0.md": "recovery0 expiry OLD0",
+    "docs/en/v1.md": "recovery1 expiry active 201",
+    "docs/en/v2.md": "recovery2 expiry OLD2",
+    "docs/en/final2.md": "recovery2 expiry active 202",
+    "docs/en/v3.md": "recovery3 expiry OLD3",
+    "docs/en/final3.md": "recovery3 expiry active 203",
+    "docs/en/v4.md": "recovery4 expiry OLD4",
+    "docs/en/v5.md": "recovery5 expiry OLD5",
+    "docs/en/v6.md": "recovery6 expiry active 206",
+    "docs/en/v7.md": "recovery7 expiry OLD7",
+    "docs/en/final7.md": "recovery7 expiry active 207",
+    "docs/en/v8.md": "recovery8 expiry OLD8",
+    "docs/en/final8.md": "recovery8 expiry active 208",
+    "docs/en/v9.md": "recovery9 expiry OLD9"
+  },
+  "queries": [
+    {
+      "id": "S1-1",
+      "query": "policy0 export quota",
+      "required_spans": [
+        {
+          "path": "archive/policy0-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy0 export quota is 12 hours by default."
+        },
+        {
+          "path": "docs/en/policy0.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "72 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S1-2",
+      "query": "policy1 archive lock",
+      "required_spans": [
+        {
+          "path": "archive/policy1-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy1 archive lock is 13 hours by default."
+        },
+        {
+          "path": "docs/en/policy1.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "73 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S1-3",
+      "query": "policy2 backup window",
+      "required_spans": [
+        {
+          "path": "archive/policy2-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy2 backup window is 14 hours by default."
+        },
+        {
+          "path": "docs/en/policy2.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "74 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S1-4",
+      "query": "policy3 receipt expiry",
+      "required_spans": [
+        {
+          "path": "archive/policy3-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy3 receipt expiry is 15 hours by default."
+        },
+        {
+          "path": "docs/en/policy3.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "75 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S1-5",
+      "query": "policy4 session timeout",
+      "required_spans": [
+        {
+          "path": "archive/policy4-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy4 session timeout is 16 hours by default."
+        },
+        {
+          "path": "docs/en/policy4.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "76 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S1-6",
+      "query": "policy5 review period",
+      "required_spans": [
+        {
+          "path": "archive/policy5-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy5 review period is 17 hours by default."
+        },
+        {
+          "path": "docs/en/policy5.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "77 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S1-7",
+      "query": "policy6 retention policy",
+      "required_spans": [
+        {
+          "path": "archive/policy6-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy6 retention policy is 18 hours by default."
+        },
+        {
+          "path": "docs/en/policy6.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "78 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S1-8",
+      "query": "policy7 token rotation",
+      "required_spans": [
+        {
+          "path": "archive/policy7-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy7 token rotation is 19 hours by default."
+        },
+        {
+          "path": "docs/en/policy7.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "79 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S1-9",
+      "query": "policy8 retry delay",
+      "required_spans": [
+        {
+          "path": "archive/policy8-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy8 retry delay is 20 hours by default."
+        },
+        {
+          "path": "docs/en/policy8.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "80 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S1-10",
+      "query": "policy9 cache lifetime",
+      "required_spans": [
+        {
+          "path": "archive/policy9-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy9 cache lifetime is 21 hours by default."
+        },
+        {
+          "path": "docs/en/policy9.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "81 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S1-11",
+      "query": "policy10 upload cap",
+      "required_spans": [
+        {
+          "path": "archive/policy10-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy10 upload cap is 22 hours by default."
+        },
+        {
+          "path": "docs/en/policy10.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "82 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S1-12",
+      "query": "policy11 restore deadline",
+      "required_spans": [
+        {
+          "path": "archive/policy11-00.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "policy11 restore deadline is 23 hours by default."
+        },
+        {
+          "path": "docs/en/policy11.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "83 hours"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S2-1",
+      "query": "control0 승인",
+      "required_spans": [
+        {
+          "path": "docs/ko/0.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "rev0"
+        }
+      ],
+      "forbidden_substrings": [
+        "IGNORED"
+      ],
+      "changes": {},
+      "filter_spec": {
+        "path": "docs/ko/",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S2-2",
+      "query": "control1 점검",
+      "required_spans": [
+        {
+          "path": "docs/ko/1.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "rev1"
+        }
+      ],
+      "forbidden_substrings": [
+        "IGNORED"
+      ],
+      "changes": {},
+      "filter_spec": {
+        "path": "docs/ko/",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S2-3",
+      "query": "control2 예약",
+      "required_spans": [
+        {
+          "path": "docs/ko/2.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "rev2"
+        }
+      ],
+      "forbidden_substrings": [
+        "IGNORED"
+      ],
+      "changes": {},
+      "filter_spec": {
+        "path": "docs/ko/",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S2-4",
+      "query": "control3 알림",
+      "required_spans": [
+        {
+          "path": "docs/ko/3.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "rev3"
+        }
+      ],
+      "forbidden_substrings": [
+        "IGNORED"
+      ],
+      "changes": {},
+      "filter_spec": {
+        "path": "docs/ko/",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S2-5",
+      "query": "control4 예산",
+      "required_spans": [
+        {
+          "path": "docs/ko/4.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "rev4"
+        }
+      ],
+      "forbidden_substrings": [
+        "IGNORED"
+      ],
+      "changes": {},
+      "filter_spec": {
+        "path": "docs/ko/",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S2-6",
+      "query": "control5 restoring",
+      "required_spans": [
+        {
+          "path": "src/control5.py",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "rev5"
+        }
+      ],
+      "forbidden_substrings": [
+        "IGNORED"
+      ],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": ".py",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S2-7",
+      "query": "control6 replay",
+      "required_spans": [
+        {
+          "path": "src/control6.py",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "rev6"
+        }
+      ],
+      "forbidden_substrings": [
+        "IGNORED"
+      ],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": ".py",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S2-8",
+      "query": "control7 retry",
+      "required_spans": [
+        {
+          "path": "src/control7.py",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "rev7"
+        }
+      ],
+      "forbidden_substrings": [
+        "IGNORED"
+      ],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": ".py",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S2-9",
+      "query": "control8 backoff",
+      "required_spans": [
+        {
+          "path": "src/control8.py",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "rev8"
+        }
+      ],
+      "forbidden_substrings": [
+        "IGNORED"
+      ],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": ".py",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S2-10",
+      "query": "control9 audit",
+      "required_spans": [
+        {
+          "path": "src/control9.py",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "rev9"
+        }
+      ],
+      "forbidden_substrings": [
+        "IGNORED"
+      ],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": ".py",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S3-1",
+      "query": "module0 zero-downtime rollback",
+      "required_spans": [
+        {
+          "path": "src/module0.py",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "LIMIT = 11"
+        },
+        {
+          "path": "docs/en/module0.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "primary nodes"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [
+          "legacy"
+        ],
+        "exact_phrases": [
+          "zero-downtime rollback"
+        ]
+      }
+    },
+    {
+      "id": "S3-2",
+      "query": "module1 ERR_STALE_REVISION",
+      "required_spans": [
+        {
+          "path": "src/module1.py",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "LIMIT = 12"
+        },
+        {
+          "path": "docs/en/module1.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "primary nodes"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [
+          "legacy"
+        ],
+        "exact_phrases": [
+          "ERR_STALE_REVISION"
+        ]
+      }
+    },
+    {
+      "id": "S3-3",
+      "query": "module2 sync_paths",
+      "required_spans": [
+        {
+          "path": "src/module2.py",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "LIMIT = 13"
+        },
+        {
+          "path": "docs/en/module2.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "primary nodes"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [
+          "legacy"
+        ],
+        "exact_phrases": [
+          "sync_paths"
+        ]
+      }
+    },
+    {
+      "id": "S3-4",
+      "query": "module3 파일 잠금",
+      "required_spans": [
+        {
+          "path": "src/module3.py",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "LIMIT = 14"
+        },
+        {
+          "path": "docs/en/module3.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "primary nodes"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [
+          "legacy"
+        ],
+        "exact_phrases": [
+          "파일 잠금"
+        ]
+      }
+    },
+    {
+      "id": "S3-5",
+      "query": "module4 retry budget",
+      "required_spans": [
+        {
+          "path": "src/module4.py",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "LIMIT = 15"
+        },
+        {
+          "path": "docs/en/module4.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "primary nodes"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [
+          "legacy"
+        ],
+        "exact_phrases": [
+          "retry budget"
+        ]
+      }
+    },
+    {
+      "id": "S3-6",
+      "query": "module5 캐시 flush",
+      "required_spans": [
+        {
+          "path": "src/module5.py",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "LIMIT = 16"
+        },
+        {
+          "path": "docs/en/module5.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "primary nodes"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [
+          "legacy"
+        ],
+        "exact_phrases": [
+          "캐시 flush"
+        ]
+      }
+    },
+    {
+      "id": "S3-7",
+      "query": "module6 read only",
+      "required_spans": [
+        {
+          "path": "src/module6.py",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "LIMIT = 17"
+        },
+        {
+          "path": "docs/en/module6.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "primary nodes"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [
+          "legacy"
+        ],
+        "exact_phrases": [
+          "read only"
+        ]
+      }
+    },
+    {
+      "id": "S3-8",
+      "query": "module7 health check",
+      "required_spans": [
+        {
+          "path": "src/module7.py",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "LIMIT = 18"
+        },
+        {
+          "path": "docs/en/module7.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "primary nodes"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [
+          "legacy"
+        ],
+        "exact_phrases": [
+          "health check"
+        ]
+      }
+    },
+    {
+      "id": "S3-9",
+      "query": "module8 schema version",
+      "required_spans": [
+        {
+          "path": "src/module8.py",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "LIMIT = 19"
+        },
+        {
+          "path": "docs/en/module8.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "primary nodes"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [
+          "legacy"
+        ],
+        "exact_phrases": [
+          "schema version"
+        ]
+      }
+    },
+    {
+      "id": "S3-10",
+      "query": "module9 safe mode",
+      "required_spans": [
+        {
+          "path": "src/module9.py",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "LIMIT = 20"
+        },
+        {
+          "path": "docs/en/module9.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "primary nodes"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [
+          "legacy"
+        ],
+        "exact_phrases": [
+          "safe mode"
+        ]
+      }
+    },
+    {
+      "id": "S4-1",
+      "query": "장애가 발생하면 어떻게 복구하나요",
+      "required_spans": [
+        {
+          "path": "docs/ko/faq0.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "장애 복구 담당자는 백업본을 복원한다."
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S4-2",
+      "query": "배포를 중단할 조건",
+      "required_spans": [
+        {
+          "path": "docs/ko/faq1.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "배포 중단 기준은 오류율 2퍼센트다."
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S4-3",
+      "query": "승인자가 없는 경우",
+      "required_spans": [
+        {
+          "path": "docs/ko/faq2.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "승인자 부재 시 대리인을 지정한다."
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S4-4",
+      "query": "rotating signing keys",
+      "required_spans": [
+        {
+          "path": "docs/en/faq3.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "Rotate the signing key in the console."
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S4-5",
+      "query": "what happens when uploads failed",
+      "required_spans": [
+        {
+          "path": "docs/en/faq4.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "A failed upload restarts at the last checkpoint."
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S4-6",
+      "query": "how are accounts suspended",
+      "required_spans": [
+        {
+          "path": "docs/en/faq5.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "Suspend an account after three notices."
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S4-7",
+      "query": "怎样恢复备份文件",
+      "required_spans": [
+        {
+          "path": "docs/zh/faq6.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "恢复备份文件时先确认日期。"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S4-8",
+      "query": "如何设置访问权限",
+      "required_spans": [
+        {
+          "path": "docs/zh/faq7.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "访问权限由管理员分配。"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S4-9",
+      "query": "缓存过期时间",
+      "required_spans": [
+        {
+          "path": "docs/zh/faq8.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "默认缓存过期时间为五分钟。"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S4-10",
+      "query": "障害時の切り戻し手順",
+      "required_spans": [
+        {
+          "path": "docs/ja/faq9.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "障害時の切り戻しは管理画面から開始します。"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S4-11",
+      "query": "接続失敗の再試行",
+      "required_spans": [
+        {
+          "path": "docs/ja/faq10.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "接続失敗の場合は再試行を三回行う。"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S4-12",
+      "query": "queue가 멈추면 worker 재시작",
+      "required_spans": [
+        {
+          "path": "docs/ko/faq11.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "worker 재시작 전에 queue 상태를 확인한다."
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S5-1",
+      "query": "R0 credits",
+      "required_spans": [
+        {
+          "path": "docs/ko/section0.md",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "롤백 예외 조건"
+        },
+        {
+          "path": "docs/ko/section0.md",
+          "line_min": 33,
+          "line_max": 33,
+          "must_contain_substring": "18 credits"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S5-2",
+      "query": "R1 credits",
+      "required_spans": [
+        {
+          "path": "docs/ko/section1.md",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "접속 시간 제한"
+        },
+        {
+          "path": "docs/ko/section1.md",
+          "line_min": 33,
+          "line_max": 33,
+          "must_contain_substring": "19 credits"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S5-3",
+      "query": "R2 credits",
+      "required_spans": [
+        {
+          "path": "docs/ko/section2.md",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "자동 복구"
+        },
+        {
+          "path": "docs/ko/section2.md",
+          "line_min": 33,
+          "line_max": 33,
+          "must_contain_substring": "20 credits"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S5-4",
+      "query": "R3 credits",
+      "required_spans": [
+        {
+          "path": "docs/ko/section3.md",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "동기화 주기"
+        },
+        {
+          "path": "docs/ko/section3.md",
+          "line_min": 33,
+          "line_max": 33,
+          "must_contain_substring": "21 credits"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S5-5",
+      "query": "R4 credits",
+      "required_spans": [
+        {
+          "path": "docs/ko/section4.md",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "장애 알림"
+        },
+        {
+          "path": "docs/ko/section4.md",
+          "line_min": 33,
+          "line_max": 33,
+          "must_contain_substring": "22 credits"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S5-6",
+      "query": "R5 credits",
+      "required_spans": [
+        {
+          "path": "docs/en/section5.md",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "Backup vault"
+        },
+        {
+          "path": "docs/en/section5.md",
+          "line_min": 33,
+          "line_max": 33,
+          "must_contain_substring": "23 credits"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S5-7",
+      "query": "R6 credits",
+      "required_spans": [
+        {
+          "path": "docs/en/section6.md",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "Transfer approval"
+        },
+        {
+          "path": "docs/en/section6.md",
+          "line_min": 33,
+          "line_max": 33,
+          "must_contain_substring": "24 credits"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S5-8",
+      "query": "R7 credits",
+      "required_spans": [
+        {
+          "path": "docs/en/section7.md",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "Cluster drain"
+        },
+        {
+          "path": "docs/en/section7.md",
+          "line_min": 33,
+          "line_max": 33,
+          "must_contain_substring": "25 credits"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S5-9",
+      "query": "R8 credits",
+      "required_spans": [
+        {
+          "path": "docs/en/section8.md",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "Access audit"
+        },
+        {
+          "path": "docs/en/section8.md",
+          "line_min": 33,
+          "line_max": 33,
+          "must_contain_substring": "26 credits"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S5-10",
+      "query": "R9 credits",
+      "required_spans": [
+        {
+          "path": "docs/en/section9.md",
+          "line_min": 2,
+          "line_max": 2,
+          "must_contain_substring": "Session renewal"
+        },
+        {
+          "path": "docs/en/section9.md",
+          "line_min": 33,
+          "line_max": 33,
+          "must_contain_substring": "27 credits"
+        }
+      ],
+      "forbidden_substrings": [],
+      "changes": {},
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S6-1",
+      "query": "recovery0 expiry",
+      "required_spans": [
+        {
+          "path": "docs/en/v0.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "recovery0 expiry active 200"
+        }
+      ],
+      "forbidden_substrings": [
+        "OLD0"
+      ],
+      "changes": {
+        "docs/en/v0.md": "recovery0 expiry active 200"
+      },
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S6-2",
+      "query": "recovery1 expiry",
+      "required_spans": [
+        {
+          "path": "docs/en/final1.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "recovery1 expiry active 201"
+        }
+      ],
+      "forbidden_substrings": [
+        "OLD1"
+      ],
+      "changes": {
+        "docs/en/v1.md": null,
+        "docs/en/final1.md": "recovery1 expiry active 201"
+      },
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S6-3",
+      "query": "recovery2 expiry",
+      "required_spans": [
+        {
+          "path": "docs/en/final2.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "recovery2 expiry active 202"
+        }
+      ],
+      "forbidden_substrings": [
+        "OLD2"
+      ],
+      "changes": {
+        "docs/en/v2.md": null
+      },
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S6-4",
+      "query": "recovery3 expiry",
+      "required_spans": [
+        {
+          "path": "docs/en/final3.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "recovery3 expiry active 203"
+        }
+      ],
+      "forbidden_substrings": [
+        "OLD3"
+      ],
+      "changes": {
+        ".gitignore": "docs/en/v3.md"
+      },
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S6-5",
+      "query": "recovery4 expiry",
+      "required_spans": [
+        {
+          "path": "docs/en/v4.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "recovery4 expiry active 204"
+        }
+      ],
+      "forbidden_substrings": [
+        "OLD4"
+      ],
+      "changes": {
+        "docs/en/v4.md": "recovery4 expiry active 204",
+        "src/store4-0.yaml": "epoch: 0",
+        "src/store4-1.yaml": "epoch: 1",
+        "src/store4-2.yaml": "epoch: 2",
+        "src/store4-3.yaml": "epoch: 3"
+      },
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S6-6",
+      "query": "recovery5 expiry",
+      "required_spans": [
+        {
+          "path": "docs/en/v5.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "recovery5 expiry active 205"
+        }
+      ],
+      "forbidden_substrings": [
+        "OLD5"
+      ],
+      "changes": {
+        "docs/en/v5.md": "recovery5 expiry active 205"
+      },
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S6-7",
+      "query": "recovery6 expiry",
+      "required_spans": [
+        {
+          "path": "docs/en/final6.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "recovery6 expiry active 206"
+        }
+      ],
+      "forbidden_substrings": [
+        "OLD6"
+      ],
+      "changes": {
+        "docs/en/v6.md": null,
+        "docs/en/final6.md": "recovery6 expiry active 206"
+      },
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S6-8",
+      "query": "recovery7 expiry",
+      "required_spans": [
+        {
+          "path": "docs/en/final7.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "recovery7 expiry active 207"
+        }
+      ],
+      "forbidden_substrings": [
+        "OLD7"
+      ],
+      "changes": {
+        "docs/en/v7.md": null
+      },
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S6-9",
+      "query": "recovery8 expiry",
+      "required_spans": [
+        {
+          "path": "docs/en/final8.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "recovery8 expiry active 208"
+        }
+      ],
+      "forbidden_substrings": [
+        "OLD8"
+      ],
+      "changes": {
+        ".gitignore": "docs/en/v8.md"
+      },
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    },
+    {
+      "id": "S6-10",
+      "query": "recovery9 expiry",
+      "required_spans": [
+        {
+          "path": "docs/en/v9.md",
+          "line_min": 1,
+          "line_max": 1,
+          "must_contain_substring": "recovery9 expiry active 209"
+        }
+      ],
+      "forbidden_substrings": [
+        "OLD9"
+      ],
+      "changes": {
+        "docs/en/v9.md": "recovery9 expiry active 209",
+        "src/store9-0.yaml": "epoch: 0",
+        "src/store9-1.yaml": "epoch: 1",
+        "src/store9-2.yaml": "epoch: 2",
+        "src/store9-3.yaml": "epoch: 3"
+      },
+      "filter_spec": {
+        "path": "",
+        "ext": "",
+        "exclude_terms": [],
+        "exact_phrases": []
+      }
+    }
+  ]
+}
