@@ -1,0 +1,6 @@
+metric,value,rule,passed
+stale_citations,0,==0,True
+filter_violations,0,==0,True
+budget_overflows,0,==0,True
+mismatches,0,==0,True
+S1_all_required_gain_1000,1,>=0.30,True
