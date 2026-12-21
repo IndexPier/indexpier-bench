@@ -1,0 +1,9 @@
+corpus,score_errors,id_errors,tied_ids,hits_checked
+en,0,0,0,105700
+ko,0,0,0,185730
+zh,0,0,0,11573
+ja,0,0,0,39390
+es,0,0,0,19080
+scifact,0,0,0,3000
+arguana,0,0,0,15466
+fiqa,0,0,0,6480
