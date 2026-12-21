@@ -7,13 +7,13 @@ import subprocess
 from .common import (
     NEW,
     ROOT,
+    Path,
     core,
     digest,
     dump,
     guard,
     load,
     now,
-    peak,
     percentiles,
     rss,
     shuffled,
@@ -24,6 +24,15 @@ from .scale import size
 MODES = ("A0", "A1", "A2", "A3", "A4")
 CONTROLS = ("sqlite-fts5", "lucene", "tantivy")
 CHECKS = (1, 10, 100, 1000, 5000)
+
+
+def peak():
+    # Linux ru_maxrss can include the high-water mark inherited from the
+    # fixture-preparing parent. VmHWM starts with the exec'd address space.
+    for line in Path("/proc/self/status").read_text().splitlines():
+        if line.startswith("VmHWM:"):
+            return int(line.split()[1]) * 1024
+    raise RuntimeError("VmHWM missing")
 
 
 def prepare(name):
@@ -113,6 +122,7 @@ def build(name, mode):
         "build_ns": now() - start,
         "disk_bytes": size(base),
         "build_rss_peak": peak(),
+        "peak_source": "VmHWM",
     }
 
 
@@ -193,6 +203,7 @@ def search(name, mode, r, spawned):
         "rss_open": opened,
         "rss_warm": warm,
         "rss_peak": high,
+        "peak_source": "VmHWM",
         "warm_total_ns": total,
         "warm": percentiles(times),
         "ranking_sha256": digest(hits),

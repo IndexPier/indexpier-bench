@@ -9,6 +9,7 @@ import subprocess
 from collections import Counter
 from hashlib import sha256
 from importlib.metadata import version
+from random import Random
 from statistics import mean, median
 
 from native_rivals.run import NAMES
@@ -80,7 +81,9 @@ def environment():
         },
         "jar": sha256((ROOT / "lucene-core-10.6.1.jar").read_bytes()).hexdigest(),
         "core": [BASE, NEW],
-        "bench_base": shell("git", "rev-parse", "a5e4257"),
+        "bench_base": "a5e425765f73d1204b0c1caf3e37e1e3687ee8ef",
+        "report_commit": shell("git", "rev-parse", "HEAD"),
+        "generator_sha256": sha256(Path("wave2/synthetic.py").read_bytes()).hexdigest(),
         "seed": SEED,
         "core_id": 2,
         "threads": {k + "_NUM_THREADS": 1 for k in THREADS},
@@ -416,6 +419,60 @@ def scale_rows(data):
     summary("scale", rows)
 
 
+def paired(sample, draws=10000):
+    """Resample queries together, keeping all rounds for each query."""
+    rng = Random(SEED)
+
+    def delta(rows):
+        return sum(a - b for a, b, _ in rows) / sum(c for _, _, c in rows)
+
+    estimates = sorted(delta(rng.choices(sample, k=len(sample))) for _ in range(draws))
+    return {
+        "recall_delta": delta(sample),
+        "lower": estimates[math.ceil(draws * 0.025) - 1],
+        "upper": estimates[math.ceil(draws * 0.975) - 1],
+        "wins": sum(a > b for a, b, _ in sample),
+        "ties": sum(a == b for a, b, _ in sample),
+        "losses": sum(a < b for a, b, _ in sample),
+    }
+
+
+def agent_gates(data):
+    """Report failures, including those in the extra first responses after edits."""
+    rows = [row for run in data[NEW[:7]] for row in run["rows"]]
+    findings = []
+    for name, edit in [
+        ("stale_citations", "edit_stale"),
+        ("filter_violations", "edit_filter_violations"),
+        ("budget_overflows", "edit_budget_overflows"),
+        ("mismatches", "edit_mismatches"),
+    ]:
+        count = sum(v[name] + v.get(edit, 0) for v in rows)
+        findings.append(
+            {"metric": name, "value": count, "rule": "==0", "passed": count == 0}
+        )
+
+    def s1(engine):
+        rr = [
+            row
+            for run in data[engine]
+            for row in run["rows"]
+            if row["id"].startswith("S1-") and row["budget"] == 1000
+        ]
+        return mean(int(v["retained"] == v["required"]) for v in rr)
+
+    gain = s1(NEW[:7]) - s1(BASE[:7])
+    findings.append(
+        {
+            "metric": "S1_all_required_gain_1000",
+            "value": gain,
+            "rule": ">=0.30",
+            "passed": gain >= 0.30,
+        }
+    )
+    return findings
+
+
 def agent_rows(data):
     rows, bad, ids = [], [], {}
     for engine, runs in data.items():
@@ -491,10 +548,42 @@ def agent_rows(data):
                     ):
                         aggregate[key] = "undefined"
                 rows.append(dict(engine=engine, budget=b, group=group, **aggregate))
-    for (r, b, id_), counts in ids.items():
-        if max(counts.values()) > counts[NEW[:7]]:
-            bad.append(dict(round=r, budget=b, id=id_, **counts))
+    for r, run in enumerate(data[NEW[:7]]):
+        for v in run["rows"]:
+            if v["retained"] == v["required"]:
+                continue
+            counts = ids[r, v["budget"], v["id"]]
+            bad.append(
+                dict(
+                    round=r,
+                    budget=v["budget"],
+                    id=v["id"],
+                    required=v["required"],
+                    with_heading=v["with_heading"],
+                    behind_control=max(counts.values()) > v["retained"],
+                    **counts,
+                )
+            )
+    comparisons = []
+    for b in BUDGETS:
+        denominator = Counter()
+        for run in data[NEW[:7]]:
+            for v in run["rows"]:
+                if v["budget"] == b:
+                    denominator[v["id"]] += v["required"]
+        for baseline in AGENTS:
+            if baseline == NEW[:7]:
+                continue
+            pairs = []
+            for case, count in sorted(denominator.items()):
+                totals = Counter()
+                for r in range(3):
+                    totals.update(ids[r, b, case])
+                pairs.append((totals[NEW[:7]], totals[baseline], count))
+            comparisons.append(dict(budget=b, control=baseline, **paired(pairs)))
+    summary("paired", comparisons)
     summary("ai", rows)
+    summary("ai-gates", agent_gates(data))
     summary("misses", bad)
 
 
@@ -508,12 +597,37 @@ def main(check):
         assert j["environment"]["seed"] == SEED and j["data_sha256"] == digest(
             j["data"]
         )
+        env = j["environment"]
+        assert env["core"] == [BASE, NEW] and env["core_id"] == 2
+        assert env["threads"] == {k + "_NUM_THREADS": 1 for k in THREADS}
+        assert env["rounds"] == 3 and env["cache_state"] == "os-warm"
+        assert (
+            env["generator_sha256"]
+            == sha256(Path("wave2/synthetic.py").read_bytes()).hexdigest()
+        )
         inputs, rankings = j["input_sha256"], j["ranking_sha256"]
         raw[axis] = j["data"]
         if axis == "ai-eval":
             files, cases = fixture()
             assert inputs == {"files": pins(files), "cases": digest(cases)}
+            assert set(j["data"]) == set(AGENTS)
+            expected = {
+                (case["id"], b): len(case["required_spans"])
+                for case in cases
+                for b in BUDGETS
+            }
             for e, rr in j["data"].items():
+                for run in rr:
+                    assert len(run["rows"]) == len(expected)
+                    assert {
+                        (v["id"], v["budget"]): v["required"] for v in run["rows"]
+                    } == expected
+                    for v in run["rows"]:
+                        assert v["retained"] <= v["with_heading"] <= v["required"]
+                        assert (v["tokens"] > v["budget"]) == v["budget_overflows"]
+                        assert ("edit_ns" in v) == (
+                            v["id"].startswith("S6") and v["budget"] == 1000
+                        )
                 assert all(x["input_sha256"] == digest(inputs["files"]) for x in rr)
                 assert rankings[e] == [x["ranking_sha256"] for x in rr]
         else:
@@ -533,6 +647,14 @@ def main(check):
             assert measure == raw["ablation"][n]["engines"][m]
     for n, rec in raw["ablation"].items():
         for m, measure in rec["engines"].items():
+            for v in measure["runs"]:
+                assert v["peak_source"] == "VmHWM"
+                if "peak_replay" in v:
+                    assert v["peak_replay"]["ranking_sha256"] == v["ranking_sha256"]
+                    assert v["peak_replay"]["rss_peak"] == v["rss_peak"]
+                assert (
+                    v["proc_ns"] + v["open_ns"] + v["first_query_ns"] == v["launch_ns"]
+                )
             assert measure["runs"] == raw["cold-warm"][n]["engines"][m]["runs"]
     score_rows(raw["ablation"])
     scale_rows(raw["scale-curve"])

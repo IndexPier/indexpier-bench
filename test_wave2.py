@@ -24,6 +24,27 @@ class Contracts(unittest.TestCase):
         self.assertIn("B3_1.5x_tantivy", report.triggers(cur, prev, prev))
         self.assertIn("3x_raw", report.triggers(dict(cur, rss_ratio=3), None, None))
 
+    def test_first_edit_response_counts_even_if_next_response_is_clean(self):
+        v = {
+            "id": "S1-1",
+            "budget": 1000,
+            "retained": 2,
+            "required": 2,
+            "stale_citations": 0,
+            "filter_violations": 0,
+            "budget_overflows": 0,
+            "mismatches": 0,
+        }
+        edit = dict(v, id="S6-1", edit_stale=1)
+        gates = report.agent_gates(
+            {
+                common.NEW[:7]: [{"rows": [v, edit]}],
+                common.BASE[:7]: [{"rows": [dict(v, retained=1), edit]}],
+            }
+        )
+        self.assertEqual([g["passed"] for g in gates], [False, True, True, True, True])
+        self.assertEqual(gates[-1]["value"], 1)
+
     def test_break_even(self):
         a = {"warm_ns": 1, "open_ns": 11, "launch_ns": 17}
         b = {"warm_ns": 3, "open_ns": 4, "launch_ns": 6}
@@ -31,6 +52,15 @@ class Contracts(unittest.TestCase):
         self.assertEqual(report.qs(b, a), ("infinity", "infinity"))
         self.assertEqual(report.qs(a, a), ("infinity", "infinity"))
         self.assertEqual(report.qs(dict(a, open_ns=0, launch_ns=0), b), (1, 1))
+
+    def test_paired(self):
+        row = report.paired([(6, 3, 6), (3, 3, 3), (0, 3, 6)], 100)
+        self.assertEqual([row[k] for k in ("wins", "ties", "losses")], [1, 1, 1])
+        self.assertEqual(row["recall_delta"], 0)
+        self.assertEqual(row, report.paired([(6, 3, 6), (3, 3, 3), (0, 3, 6)], 100))
+        self.assertEqual(
+            report.paired([(6, 3, 6), (3, 3, 3)], 100)["recall_delta"], 1 / 3
+        )
 
     def test_percentile(self):
         self.assertEqual(
