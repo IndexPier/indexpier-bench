@@ -163,9 +163,10 @@ class LiveTests(unittest.TestCase):
     def test_handles_are_thread_local(self):
         self.idx.build(["first"])
         with ThreadPoolExecutor(max_workers=1) as pool:
-            for action in [self.idx.rank, self.idx.append]:
+            for action, args in [(self.idx.rank, ("second",)), (self.idx.append, ("second",)),
+                                 (self.idx.compact, ()), (self.idx.vacuum, ())]:
                 with self.assertRaisesRegex(RuntimeError, "per thread"):
-                    pool.submit(action, "second").result()
+                    pool.submit(action, *args).result()
         self.assertFalse(self.idx.rank("second"))
         self.assertTrue(self.idx.rank("first"))
 
@@ -215,6 +216,7 @@ class LiveTests(unittest.TestCase):
 
     def test_corrupt_or_missing_block_fails_closed(self):
         for sql in ("DELETE FROM blocks WHERE id=1",
+                    "UPDATE blocks SET payload=0 WHERE id=0",
                     "UPDATE blocks SET payload=x'426164' WHERE id=0",
                     "UPDATE meta SET analyzer='other'", "UPDATE meta SET slots='wrong'",
                     "UPDATE meta SET codec='wrong'", "UPDATE blocks SET payload='wrong' WHERE id=0"):
@@ -228,6 +230,247 @@ class LiveTests(unittest.TestCase):
                     idx.open()
                 with self.assertRaises(RuntimeError):
                     idx.rank("hello")
+
+    @unittest.skipUnless(REFERENCE, "NumPy oracle")
+    def test_v1_batch_multilingual_and_wide_rows(self):
+        import zlib
+        # Handwritten legacy DB, independent of the current writer.
+        rows = ["wred wfox wred wfox", "", "\0", "한글 東京 𠀂中 wcafé",
+                " ".join(["wred"] * 301), "wred 한 wfox"]
+        docs = ["red fox red fox", "", None, "한글 東京 𠀂中 café", "red " * 301, "red 한 fox"]
+        with closing(sqlite3.connect(self.idx.path)) as db:
+            db.execute("CREATE TABLE meta(id INTEGER PRIMARY KEY,format,analyzer,codec,revision,slots)")
+            db.execute("INSERT INTO meta VALUES(1,'indexpier-runs-1-32','cjk','zlib',1,6)")
+            db.execute("CREATE TABLE blocks(id INTEGER PRIMARY KEY,payload BLOB NOT NULL)")
+            db.execute("INSERT INTO blocks VALUES(0,?)", (zlib.compress("\n".join(rows).encode()),))
+            db.commit()
+        with patch("live_index._features", side_effect=AssertionError("per-row decoding")):
+            self.idx.open()
+        queries = ["red fox", "red", "東京", "𠀂中", "한글", "café"]
+        self.compare(docs, queries)
+        docs[4] = "fox"
+        self.idx.replace(4, docs[4])
+        self.idx.open()
+        self.compare(docs, queries)
+
+    def test_batch_rejects_invalid_bytes_and_counts(self):
+        native = self.idx._native
+        for raw, count in [(b"\xff", 1), (b"w\xe2\x80", 1), (b"wfoo\n", 1),
+                           (b"", 2), (b"", 0), (b"\n" * 32, 33)]:
+            obj = native.create()
+            with self.assertRaises(ValueError):
+                native.load_block(obj, raw, count)
+            with self.assertRaises(RuntimeError):
+                native.finish(obj)
+
+    @unittest.skipUnless(REFERENCE, "NumPy oracle")
+    def test_large_pair_lists(self):
+        docs = [f"red x{i % 600} red x{i % 600}" for i in range(2200)]
+        self.idx.build(docs)
+        self.idx.open()
+        self.idx.delete(11)
+        docs[11] = None
+        self.compare(docs, ["red x11", "red x512", "x19 red x19"])
+
+    @unittest.skipUnless(REFERENCE and zstd is not None, "Zstd pilot")
+    def test_dictionary_pilot_and_small_fallback(self):
+        from track_a import expand_prefix, strip_prefix, train
+        self.assertIsNone(train([b"wabc"] * 64, 32))
+        self.assertIsNone(train([b""] * 1000, 32))
+        rows = [self.idx._encode(f"한글 café 𠀂 École {i} example terms " * 4) for i in range(700)]
+        dictionary = train(rows, 32)
+        self.assertLessEqual(len(dictionary), 32768)
+        raw = b"\n".join(rows[:32])
+        data = zstd.compress(raw, zstd_dict=dictionary.as_digested_dict)
+        self.assertEqual(zstd.decompress(data, zstd_dict=dictionary), raw)
+        for row in rows:
+            self.assertEqual(expand_prefix(strip_prefix(row)), row)
+
+    @unittest.skipUnless(REFERENCE, "FP32 oracles")
+    def test_compact_random_batches(self):
+        docs = [f"red fox {i} 東京 한글 𠀂" if i % 9 else "" for i in range(320)]
+        queries = ["red fox", "東京", "한글", "𠀂", "red", "19", "135", "309"]
+        for pct in (50, 80):
+            removed = random.Random(20261219).sample(range(len(docs)), len(docs)*pct//100)
+            keep = sorted(set(range(len(docs))) - set(removed))
+            compacted = [docs[i] for i in keep]
+            for stable in (True, False):
+                self.idx.build(docs, codec="zstd" if zstd else "zlib")
+                self.idx.apply(dict.fromkeys(removed))
+                self.assertEqual(self.idx.compact(preserve_ids=stable), None if stable else keep)
+                expected = ([None if i in removed else docs[i] for i in range(len(docs))]
+                            if stable else compacted)
+                self.compare(expected, queries)
+                self.idx.open()
+                self.compare(expected, queries)
+                if find_spec("_impact_native"):
+                    with closing(ImpactIndex(self.root, 32, "cjk", backend="native",
+                                             scoring="evidence")) as ref:
+                        ref.build(compacted)
+                        ref.open()
+                        for q in queries:
+                            hits = [(keep[i] if stable else i, s) for i, s in ref.rank(q, 7)]
+                            self.assertEqual(self.idx.rank(q), hits)
+                self.assertEqual(self.idx.append("new"), len(expected))
+
+    def test_compact_default_keeps_slots_and_v1_blobs(self):
+        from live_index import REMOVED, _pack
+        for codec in (["zlib", "zstd"] if zstd else ["zlib"]):
+            with self.subTest(codec=codec):
+                size = BLOCK*4+1
+                self.idx.build(["old"]*size, codec=codec)
+                self.idx.apply(dict.fromkeys([*range(BLOCK, 2*BLOCK), *range(2*BLOCK+2, size)]))
+                self.assertIsNone(self.idx.compact())
+                self.idx.open()
+                self.assertEqual((self.idx.n, self.idx.slots), (BLOCK+2, size))
+                db = self.idx._db
+                self.assertEqual(db.execute("SELECT format FROM meta").fetchone(),
+                                 ("indexpier-runs-1-32",))
+                self.assertEqual(db.execute("SELECT DISTINCT typeof(payload) FROM blocks").fetchall(),
+                                 [("blob",)])
+                blocks = dict(db.execute("SELECT id,payload FROM blocks"))
+                for i in (1, 3):
+                    self.assertEqual(blocks[i], _pack([REMOVED]*BLOCK, codec))
+                self.assertEqual(blocks[4], _pack([REMOVED], codec))
+                self.assertEqual(self.idx.append("next"), size)
+                self.idx.apply(dict.fromkeys([*range(BLOCK), 2*BLOCK, 2*BLOCK+1, size]))
+                self.idx.compact()
+                self.idx.open()
+                self.assertEqual((self.idx.n, self.idx.slots), (0, size+1))
+                self.assertEqual(self.idx.append("first"), size+1)
+
+    def test_compact_rejects_non_bool_and_closed_or_busy_handle(self):
+        for action in (self.idx.compact, self.idx.vacuum):
+            with self.assertRaisesRegex(RuntimeError, "open"):
+                action()
+        self.idx.build(["a", "b"])
+        for key in ("preserve_ids", "trim_tail", "vacuum"):
+            for value in (1, 0, None, "false"):
+                with self.assertRaisesRegex(TypeError, key):
+                    self.idx.compact(**{key: value})
+        db = self.idx._db
+        db.execute("BEGIN")
+        for action in (self.idx.compact, self.idx.vacuum):
+            with self.assertRaisesRegex(RuntimeError, "transaction"):
+                action()
+            self.assertTrue(db.in_transaction)
+        db.rollback()
+        self.assertTrue(self.idx.rank("a"))
+
+    def test_compact_deferred_vacuum(self):
+        texts = [f"term{i}" for i in range(1024)]
+        self.idx.build(texts)
+        self.idx.apply(dict.fromkeys(range(1, len(texts)-1)))
+        with patch.object(self.idx, "vacuum", side_effect=KeyboardInterrupt):
+            keep = self.idx.compact(preserve_ids=False, trim_tail=True, vacuum=False)
+            self.idx.vacuum.assert_not_called()
+        self.assertEqual(keep, [0, 1023])
+        texts = [texts[i] for i in keep]
+        self.assertEqual(self.idx.rank(texts[1])[0][0], 1)
+        before = self.idx.index_bytes
+        revision = self.idx._version
+        self.idx._db.set_authorizer(lambda action, *_: sqlite3.SQLITE_DENY
+                                    if action == sqlite3.SQLITE_ATTACH else sqlite3.SQLITE_OK)
+        with self.assertRaises(sqlite3.Error):
+            self.idx.vacuum()
+        self.assertEqual(self.idx.rank(texts[1])[0][0], 1)
+        self.idx._db.set_authorizer(None)
+        self.idx.vacuum()
+        self.assertLess(self.idx.index_bytes, before)
+        self.idx.open()
+        self.assertEqual((self.idx.slots, self.idx._version), (2, revision))
+        self.assertEqual(self.idx.rank(texts[1])[0][0], 1)
+
+    def test_noncanonical_spaces_match_across_load_and_mutation(self):
+        from live_index import _pack
+        rows = [b"wfoo\twbar", b"wfoo\rwbar", b"  wfoo   wbar ",
+                "서울\t東京".encode(), "wfoo\u00a0wbar".encode(), b"   "]
+        self.idx.build(["old"]*len(rows))
+        self.idx._db.execute("UPDATE blocks SET payload=?", (_pack(rows, "zlib"),))
+        self.idx.open()
+        self.assertEqual([i for i, _ in self.idx.rank("foo")], [2])
+        self.idx.apply({0: None, 1: "new", 2: None, 3: "한글", 4: None, 5: "space"})
+        self.idx.open()
+        self.assertEqual(self.idx.rank("foo"), [])
+        for i, term in [(1, "new"), (3, "한글"), (5, "space")]:
+            self.assertEqual(self.idx.rank(term)[0][0], i)
+
+    def test_compact_empty_blocks_trim_and_reuse(self):
+        self.idx.build(["old"]*(4*BLOCK+1))
+        self.idx.apply(dict.fromkeys([*range(BLOCK, 2*BLOCK), *range(2*BLOCK+2, 4*BLOCK+1)]))
+        self.assertIsNone(self.idx.compact(trim_tail=True))
+        self.assertEqual(self.idx.slots, 2*BLOCK+2)
+        self.assertEqual(self.idx._db.execute("PRAGMA freelist_count").fetchone(), (0,))
+        self.idx.open()
+        with self.assertRaises(KeyError):
+            self.idx.replace(BLOCK, "ghost")
+        self.assertEqual(self.idx.append("new"), 2*BLOCK+2)
+        self.assertEqual(self.idx.compact(preserve_ids=False), [*range(BLOCK), *range(2*BLOCK, 2*BLOCK+3)])
+        self.assertEqual(self.idx.rank("new")[0][0], BLOCK+2)
+        self.idx.apply(dict.fromkeys(range(self.idx.slots)))
+        self.idx.compact(trim_tail=True)
+        self.idx.open()
+        self.assertEqual((self.idx.n, self.idx.slots), (0, 0))
+        self.assertEqual(self.idx.compact(preserve_ids=False), [])
+
+    def test_compact_staging_failure_preserves_handle(self):
+        self.idx.build(["old", "kept"])
+        self.idx.delete(0)
+        with patch("live_index._pack", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                self.idx.compact(preserve_ids=False)
+        self.assertFalse(self.idx._db.in_transaction)
+        self.assertEqual(self.idx.rank("kept")[0][0], 1)
+        self.assertEqual(self.idx.compact(preserve_ids=False), [1])
+
+    def test_compact_interruption_and_stale_writer(self):
+        self.idx.build(["one", "two", "three"])
+        self.idx.delete(0)
+        revision = self.idx._version
+        for stable in (False, True):
+            with patch.object(self.idx._native, "trim", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    self.idx.compact(preserve_ids=stable)
+            with self.assertRaises(RuntimeError):
+                self.idx.rank("two")
+            self.idx.open()
+            self.assertEqual((self.idx._version, self.idx.slots), (revision, 3))
+            self.assertEqual(self.idx.rank("two")[0][0], 1)
+        with closing(LiveIndex(self.root, "cjk")) as other:
+            other.open()
+            self.idx.compact()
+            with self.assertRaisesRegex(RuntimeError, "changed"):
+                other.compact(preserve_ids=False)
+            self.assertEqual(other.rank("two")[0][0], 1)
+            self.assertFalse(other._db.in_transaction)
+            self.assertEqual(self.idx.append("four"), 3)
+
+    def test_compact_vacuum_failure_after_commit(self):
+        self.idx.build(["one", "two"])
+        self.idx.delete(0)
+        # VACUUM attaches a temporary database. Refuse just that operation.
+        self.idx._db.set_authorizer(lambda action, *_: sqlite3.SQLITE_DENY
+                                    if action == sqlite3.SQLITE_ATTACH else sqlite3.SQLITE_OK)
+        with self.assertWarnsRegex(RuntimeWarning, "committed"):
+            self.assertEqual(self.idx.compact(preserve_ids=False), [1])
+        self.idx.open()
+        self.assertEqual(self.idx.rank("two")[0][0], 0)
+
+    def test_edit_and_append_across_partial_block(self):
+        self.idx.build(["old"] * (BLOCK-1))
+        # Reject a delete-and-reinsert of the existing block, but allow new IDs.
+        self.idx._db.execute("""
+            CREATE TEMP TRIGGER reject_reinsert BEFORE INSERT ON blocks
+            WHEN EXISTS (SELECT 1 FROM blocks WHERE id = NEW.id)
+            BEGIN SELECT RAISE(ABORT, 'reinserted block'); END
+        """)
+        added = self.idx.apply({0: "replace", 1: None}, additions=["tail", "next"])
+        self.assertEqual(added, range(BLOCK-1, BLOCK+1))
+        self.idx.open()
+        self.assertEqual((self.idx.n, self.idx.slots), (BLOCK, BLOCK+1))
+        for query, doc in (("replace", 0), ("tail", BLOCK-1), ("next", BLOCK)):
+            self.assertEqual([i for i, _ in self.idx.rank(query)], [doc])
+        self.assertEqual([i for i, _ in self.idx.rank("old", BLOCK)], list(range(2, BLOCK-1)))
 
     def test_only_changed_blocks_are_modified(self):
         docs = ["some text"]*(BLOCK*3)

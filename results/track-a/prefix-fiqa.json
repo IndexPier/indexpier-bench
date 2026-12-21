@@ -1,0 +1,66 @@
+{
+  "environment": {
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+    "cpu": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+    "python": "3.14.4",
+    "sqlite": "3.46.1",
+    "numpy": "2.5.5",
+    "zstd": "1.5.7",
+    "gcc": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "threads": {
+      "PYTHONHASHSEED": "20261219",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "cache_flushed": false
+  },
+  "seed": 20261219,
+  "corpus": "fiqa",
+  "input_sha256": {
+    "fiqa": "32c7df99ed21252fdfb2cf3f5673502a8d245ee0c44c4a133570d92ce2b3ad02"
+  },
+  "trials": [
+    {
+      "block": 32,
+      "kib": 0,
+      "bytes_excluding_sqlite": 15939690
+    },
+    {
+      "block": 64,
+      "kib": 0,
+      "bytes_excluding_sqlite": 15390042
+    },
+    {
+      "block": 32,
+      "kib": 32,
+      "bytes_excluding_sqlite": 14323458
+    },
+    {
+      "block": 64,
+      "kib": 32,
+      "bytes_excluding_sqlite": 14250923
+    },
+    {
+      "block": 32,
+      "kib": 64,
+      "bytes_excluding_sqlite": 14146767
+    },
+    {
+      "block": 64,
+      "kib": 64,
+      "bytes_excluding_sqlite": 14101990
+    },
+    {
+      "block": 32,
+      "kib": 112,
+      "bytes_excluding_sqlite": 14089338
+    },
+    {
+      "block": 64,
+      "kib": 112,
+      "bytes_excluding_sqlite": 14069502
+    }
+  ]
+}

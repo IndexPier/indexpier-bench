@@ -1,0 +1,184 @@
+{
+  "environment": {
+    "affinity_cpu": 2,
+    "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+    "cpu": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+    "python": "3.14.4",
+    "sqlite": "3.46.1",
+    "numpy": "2.5.5",
+    "zstd": "1.5.7",
+    "gcc": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "threads": {
+      "PYTHONHASHSEED": "20261219",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "cache_flushed": false
+  },
+  "seed": 20261219,
+  "corpus": "ko",
+  "documents": 10645,
+  "questions": 18573,
+  "input_sha256": {
+    "train": "40d5115879a701751781df721d901abfa736d8db5f89000f2619433f39bf2dd2",
+    "dev": "25ffeb51e6c51ec02c071b60a10188e10005c144110f0d876b26079d80a35bdf"
+  },
+  "results": {
+    "50": {
+      "deleted": {
+        "compact_ns": null,
+        "live": 5323,
+        "slots": 10645,
+        "index_bytes": 5466112,
+        "fresh_process": {
+          "open_ns": 189534458,
+          "rss_before": 48799744,
+          "rss_open": 92467200,
+          "rss_warm": 92704768
+        },
+        "exact": [
+          18573,
+          18573
+        ],
+        "first_pass_ns": 459533089,
+        "warm_pass_ns": [
+          458516677,
+          466429847,
+          509085708,
+          465217476,
+          467798317,
+          467143167
+        ]
+      },
+      "stable": {
+        "compact_ns": 248281321,
+        "live": 5323,
+        "slots": 10645,
+        "index_bytes": 2950144,
+        "fresh_process": {
+          "open_ns": 191105848,
+          "rss_before": 48807936,
+          "rss_open": 92450816,
+          "rss_warm": 92688384
+        },
+        "exact": [
+          18573,
+          18573
+        ],
+        "first_pass_ns": 459595471,
+        "warm_pass_ns": [
+          464794598,
+          484871838,
+          483058509,
+          468787611,
+          485430516,
+          469465104
+        ]
+      },
+      "dense": {
+        "compact_ns": 283136360,
+        "live": 5323,
+        "slots": 5323,
+        "index_bytes": 2803712,
+        "fresh_process": {
+          "open_ns": 186495484,
+          "rss_before": 48566272,
+          "rss_open": 92438528,
+          "rss_warm": 92676096
+        },
+        "exact": [
+          18573,
+          18573
+        ],
+        "first_pass_ns": 362020749,
+        "warm_pass_ns": [
+          365680395,
+          359399935,
+          367622171,
+          364187863,
+          368731986,
+          364187040
+        ]
+      }
+    },
+    "80": {
+      "deleted": {
+        "compact_ns": null,
+        "live": 2129,
+        "slots": 10645,
+        "index_bytes": 5462016,
+        "fresh_process": {
+          "open_ns": 95736128,
+          "rss_before": 48721920,
+          "rss_open": 75448320,
+          "rss_warm": 75685888
+        },
+        "exact": [
+          18573,
+          18573
+        ],
+        "first_pass_ns": 367453654,
+        "warm_pass_ns": [
+          368956406,
+          379797956,
+          371390107,
+          367639118,
+          370105792,
+          366408833
+        ]
+      },
+      "stable": {
+        "compact_ns": 105455845,
+        "live": 2129,
+        "slots": 10645,
+        "index_bytes": 1315840,
+        "fresh_process": {
+          "open_ns": 94227295,
+          "rss_before": 48533504,
+          "rss_open": 75350016,
+          "rss_warm": 75587584
+        },
+        "exact": [
+          18573,
+          18573
+        ],
+        "first_pass_ns": 361442660,
+        "warm_pass_ns": [
+          363305898,
+          370294737,
+          361930440,
+          368113928,
+          364663034,
+          361181575
+        ]
+      },
+      "dense": {
+        "compact_ns": 116722135,
+        "live": 2129,
+        "slots": 2129,
+        "index_bytes": 1150976,
+        "fresh_process": {
+          "open_ns": 89250227,
+          "rss_before": 48648192,
+          "rss_open": 75137024,
+          "rss_warm": 75374592
+        },
+        "exact": [
+          18573,
+          18573
+        ],
+        "first_pass_ns": 248302056,
+        "warm_pass_ns": [
+          251059607,
+          247726112,
+          249247090,
+          252720996,
+          248634608,
+          247780246
+        ]
+      }
+    }
+  }
+}

@@ -58,6 +58,24 @@ struct Term {
         }
     }
 
+    // Append-only fast path. Reuse change() for wide counts and promotion.
+    void load(Id doc) {
+        const bool repeated = !rows.empty() && (rows.back().label >> (wide ? 0 : 8)) == doc;
+        if (!wide && doc <= (missing >> 8)) {
+            if (!repeated) {
+                rows.push_back({(doc << 8) | 1, 0});
+                return;
+            }
+            if ((rows.back().label & 255) != 255) {
+                ++rows.back().label;
+                return;
+            }
+        }
+        before = repeated ? (wide ? wide->back() : rows.back().label & 255) : 0;
+        after = before + 1;
+        change(doc);
+    }
+
     // A normal posting is eight bytes including its cached FP32 score. If
     // either field outgrows its slot, promote only this list to full-width IDs
     // and separate counts. No truncation and no collection-wide conversion.
@@ -114,9 +132,10 @@ struct Index {
     std::unordered_map<std::string, Term> terms;
     // Direct-mapped caches only during append-only loading. Compare full keys
     // on a hit. Drop the caches before deletions can invalidate a pointer.
-    static constexpr int cache_bits = 16;
+    static constexpr int cache_bits = 18;
     struct Slot { uint64_t code; Term *term; };
     std::vector<Slot> characters;
+    std::vector<Term *> singles;
     std::vector<Term *> vocabulary;
     std::vector<Id> lengths;
     std::vector<double> scores;
@@ -130,6 +149,7 @@ struct Index {
         auto it = terms.find(name);
         if (it != terms.end()) return &it->second;
         if (!insert) return nullptr;
+        if (loading && next_term == 16384) terms.reserve(131072);
         if (next_term == missing) throw std::overflow_error("too many terms");
         it = terms.try_emplace(std::move(name), next_term++, type).first;
         it->second.name = &it->first;
@@ -150,6 +170,13 @@ struct Index {
         // Fixed-width in-memory key. The zero low byte separates it from 'w' words.
         uint64_t code = key(a, b) << 8;
         const auto type = hangul(a) ? Kind::Hangul : b ? Kind::Pair : Kind::Character;
+        if (loading && !b && a < 65536) {
+            if (singles.empty()) singles.resize(65536);
+            auto &entry = singles[a];
+            if (!entry)
+                entry = find(std::string(reinterpret_cast<const char *>(&code), sizeof code), type, insert);
+            return entry;
+        }
         Slot *slot = nullptr;
         if (loading) {
             if (characters.empty()) characters.resize(1u << cache_bits);
@@ -285,16 +312,120 @@ struct Index {
         }
     }
 
+    // Input has already passed CPython's strict block-wide UTF-8 check.
+    // ASCII separators cannot occur inside a multibyte sequence.
+    static Py_UCS4 next_char(std::string_view &s) {
+        auto lead = static_cast<unsigned char>(s.front());
+        if ((lead & 0xf0) == 0xe0) {
+            auto value = ((lead & 15) << 12) | ((s[1] & 63) << 6) | (s[2] & 63);
+            s.remove_prefix(3);
+            return value;
+        }
+        s.remove_prefix(1);
+        if (lead < 128) return lead;
+        unsigned n = lead < 224 ? 1 : lead < 240 ? 2 : 3;
+        Py_UCS4 value = lead & (63u >> n);
+        for (unsigned i = 0; i < n; ++i) {
+            value = (value << 6) | (s.front() & 63);
+            s.remove_prefix(1);
+        }
+        return value;
+    }
+
+    // v1 uses only ASCII space as the run separator. As in _features(),
+    // skip empty fields and keep other whitespace inside the current run.
+    void load_row(std::string_view row) {
+        const Id doc = static_cast<Id>(lengths.size());
+        if (row.size() == 1 && row[0] == '\0') {
+            lengths.push_back(missing);
+            return;
+        }
+        Term *left = nullptr;
+        uint64_t count = 0;
+        while (!row.empty()) {
+            if (row.front() == ' ') {
+                row.remove_prefix(1);
+                continue;
+            }
+            if (row.front() == 'w') {
+                auto run = row.substr(0, row.find(' '));
+                row.remove_prefix(run.size() + (run.size() < row.size()));
+                auto *t = word(run, true);
+                t->load(doc);
+                if (left) left->pairs.push_back(key(t->ordinal, doc));
+                left = t;
+                ++count;
+            } else {
+                left = nullptr;
+                auto a = next_char(row);
+                character(a, 0, true)->load(doc);
+                ++count;
+                while (!row.empty() && row.front() != ' ') {
+                    auto b = next_char(row);
+                    character(b, 0, true)->load(doc);
+                    character(a, b, true)->load(doc);
+                    a = b;
+                    count += 2;
+                }
+            }
+        }
+        if (count >= missing) throw std::overflow_error("document too long");
+        lengths.push_back(static_cast<Id>(count));
+        total += count;
+        ++live;
+    }
+
+    Id load_block(std::string_view raw, Py_ssize_t count) {
+        if (!loading || count < 1 || count > 32 || lengths.size() > missing - static_cast<Id>(count))
+            throw std::invalid_argument("invalid block size or state");
+        auto start = live;
+        for (Py_ssize_t i = 0; i < count; ++i) {
+            auto end = raw.find('\n');
+            if ((end == raw.npos) != (i == count - 1))
+                throw std::invalid_argument("invalid document block");
+            load_row(raw.substr(0, end));
+            if (end != raw.npos) raw.remove_prefix(end+1);
+        }
+        return live - start;
+    }
+
+    // Appends are already ordered by document. Stable counting passes
+    // over just the right-hand term preserve that order within each group.
+    void sort_pairs(std::vector<uint64_t> &pairs, std::vector<uint64_t> &scratch) {
+        if (pairs.size() < 2048) {
+            std::sort(pairs.begin(), pairs.end());
+            return;
+        }
+        scratch.resize(pairs.size());
+        auto *src = pairs.data(), *dst = scratch.data();
+        for (unsigned shift = 0; shift < 32 && (next_term >> shift); shift += 9) {
+            size_t bins[512] = {};
+            auto bin = [shift](uint64_t x) { return (x >> (32 + shift)) & 511; };
+            for (size_t i = 0; i < pairs.size(); ++i) ++bins[bin(src[i])];
+            size_t offset = 0;
+            for (auto &n : bins) {
+                auto count = n;
+                n = offset;
+                offset += count;
+            }
+            for (size_t i = 0; i < pairs.size(); ++i) dst[bins[bin(src[i])]++] = src[i];
+            std::swap(src, dst);
+        }
+        if (src != pairs.data()) std::copy_n(src, pairs.size(), pairs.data());
+    }
+
     void finish() {
         if (!loading) throw std::invalid_argument("index already loaded");
+        std::vector<uint64_t> scratch;
         for (auto &item : terms) {
             auto &t = item.second;
             if (!t.pairs.empty()) {
-                std::sort(t.pairs.begin(), t.pairs.end());
+                sort_pairs(t.pairs, scratch);
                 t.pairs.erase(std::unique(t.pairs.begin(), t.pairs.end()), t.pairs.end());
             }
         }
         std::vector<Slot>().swap(characters);
+        std::vector<Term *>().swap(singles);
         std::vector<Term *>().swap(vocabulary);
         loading = false;
     }
@@ -465,6 +596,53 @@ static PyObject *change(PyObject *, PyObject *args) {
     }
 }
 
+static PyObject *load_block(PyObject *, PyObject *args) {
+    PyObject *obj, *data;
+    Py_ssize_t count;
+    if (!PyArg_ParseTuple(args, "OO!n:load_block", &obj, &PyBytes_Type, &data, &count))
+        return nullptr;
+    auto *idx = get(obj);
+    if (!idx) return nullptr;
+    const char *raw = PyBytes_AS_STRING(data);
+    auto size = PyBytes_GET_SIZE(data);
+    auto *checked = PyUnicode_DecodeUTF8(raw, size, "strict");
+    if (!checked) {
+        idx->failed = true;
+        return nullptr;
+    }
+    Py_DECREF(checked);
+    try {
+        return PyLong_FromUnsignedLong(idx->load_block(std::string_view(raw, size), count));
+    } catch (const std::bad_alloc &) {
+        idx->failed = true;
+        return PyErr_NoMemory();
+    } catch (const std::exception &e) {
+        idx->failed = true;
+        PyErr_SetString(PyExc_ValueError, e.what());
+        return nullptr;
+    }
+}
+
+static PyObject *trim(PyObject *, PyObject *obj) {
+    auto *idx = get(obj);
+    if (!idx) return nullptr;
+    try {
+        idx->lengths.shrink_to_fit();
+        for (auto &entry : idx->terms) {
+            auto &term = entry.second;
+            term.rows.shrink_to_fit();
+            term.pairs.shrink_to_fit();
+            term.dense.shrink_to_fit();
+            if (term.wide) term.wide->shrink_to_fit();
+        }
+        ++idx->generation;
+        Py_RETURN_NONE;
+    } catch (const std::bad_alloc &) {
+        idx->failed = true;
+        return PyErr_NoMemory();
+    }
+}
+
 static PyObject *finish(PyObject *, PyObject *obj) {
     auto *idx = get(obj);
     if (!idx) return nullptr;
@@ -508,6 +686,8 @@ static PyObject *rank(PyObject *, PyObject *args) {
 static PyMethodDef methods[] = {
     {"create", create, METH_NOARGS, "Start loading an index."},
     {"change", change, METH_VARARGS, "Load, replace, append or remove one analyzed document."},
+    {"load_block", load_block, METH_VARARGS, "Append v1 rows from one UTF-8 block."},
+    {"trim", trim, METH_O, "Release unused posting capacity."},
     {"finish", finish, METH_O, "Sort and deduplicate word pairs."},
     {"rank", rank, METH_VARARGS, "Rank analyzed terms and adjacency features."},
     {nullptr, nullptr, 0, nullptr}
